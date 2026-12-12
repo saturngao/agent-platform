@@ -63,8 +63,10 @@
 ```bash
 mysql -u root -p < sql/schema.sql              # 建库建表 + 演示数据
 mysql -u root -p < sql/init-permissions.sql    # 按钮级权限与角色授权
+mysql -u root -p < sql/jira-module.sql         # JIRA 模块表 + 菜单/按钮权限（幂等，可重复执行）
 ```
 > 默认连接 `root/root`（ops-agent 同款）。如需修改，编辑 `server/src/main/resources/application.yml`。
+> ⚠ `init-permissions.sql` 重跑会删除 `menu_id >= 1000` 的按钮授权（含 JIRA 的按钮与菜单），重跑后需再执行一次 `sql/jira-module.sql` 恢复 JIRA 权限。
 
 ### 2. 启动后端
 ```bash
