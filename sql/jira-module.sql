@@ -436,9 +436,9 @@ CREATE TABLE IF NOT EXISTS `jira_notification` (
   `read_flag`       TINYINT NOT NULL DEFAULT 0 COMMENT '已读 0/1',
   `del_flag`        TINYINT NOT NULL DEFAULT 0 COMMENT '0正常 2删除',
   `create_by`       VARCHAR(64)  DEFAULT '' COMMENT '创建者',
-  `create_time`    DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `create_time`     DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_by`       VARCHAR(64)  DEFAULT '' COMMENT '更新者',
-  `update_time`    DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `update_time`     DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `remark`          VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`notification_id`),
   KEY `idx_jn_user_read` (`user_id`, `read_flag`)
@@ -472,9 +472,9 @@ CREATE TABLE IF NOT EXISTS `jira_automation_rule` (
   `enabled`       TINYINT NOT NULL DEFAULT 1 COMMENT '是否启用 0/1',
   `del_flag`      TINYINT NOT NULL DEFAULT 0 COMMENT '0正常 2删除',
   `create_by`     VARCHAR(64)  DEFAULT '' COMMENT '创建者',
-  `create_time`  DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `create_time`   DATETIME     DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `update_by`     VARCHAR(64)  DEFAULT '' COMMENT '更新者',
-  `update_time`  DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `update_time`   DATETIME     DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   `remark`        VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`rule_id`),
   KEY `idx_jar_project` (`project_id`)
