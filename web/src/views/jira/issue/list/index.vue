@@ -1,0 +1,488 @@
+<template>
+  <div class="page-container">
+    <el-row :gutter="12" style="margin-bottom: 16px">
+      <el-col :span="4" v-for="c in statCards" :key="c.label">
+        <el-card shadow="never" class="page-card" style="text-align: center">
+          <div style="font-size: 13px; color: #909399">{{ c.label }}</div>
+          <div style="font-size: 24px; font-weight: 600; margin-top: 6px" :style="{ color: c.color }">{{ c.value }}</div>
+        </el-card>
+      </el-col>
+    </el-row>
+
+    <el-card shadow="never" class="page-card">
+      <el-form :inline="true" :model="queryParams" class="search-form" @submit.prevent>
+        <el-form-item label="项目">
+          <el-select v-model="queryParams.projectId" placeholder="全部" clearable filterable style="width: 220px" @change="onProjectChange">
+            <el-option v-for="p in projects" :key="p.projectId" :label="`${p.projectKey} · ${p.name}`" :value="p.projectId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="标题">
+          <el-input v-model="queryParams.title" placeholder="请输入" clearable style="width: 170px" @keyup.enter="handleQuery" />
+        </el-form-item>
+        <el-form-item label="类型">
+          <el-select v-model="queryParams.issueTypeId" placeholder="全部" clearable style="width: 120px">
+            <el-option v-for="t in options.types" :key="t.typeId" :label="t.name" :value="t.typeId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="状态">
+          <el-select v-model="queryParams.statusId" placeholder="全部" clearable style="width: 120px">
+            <el-option v-for="s in options.statuses" :key="s.statusId" :label="s.name" :value="s.statusId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="优先级">
+          <el-select v-model="queryParams.priority" placeholder="全部" clearable style="width: 110px">
+            <el-option v-for="p in priorityOptions" :key="p.value" :label="p.label" :value="p.value" />
+          </el-select>
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
+          <el-button :icon="Refresh" @click="resetQuery">重置</el-button>
+        </el-form-item>
+      </el-form>
+
+      <div class="table-toolbar">
+        <el-button type="primary" :icon="Plus" :disabled="!queryParams.projectId" @click="handleAdd">新建 Issue</el-button>
+        <el-button :icon="Refresh" @click="fetchList">刷新</el-button>
+      </div>
+
+      <el-table v-loading="loading" :data="rows" border>
+        <el-table-column label="编号" width="110" align="center">
+          <template #default="{ row }">
+            <el-link type="primary" @click="openDetail(row)">{{ row.issueNo }}</el-link>
+          </template>
+        </el-table-column>
+        <el-table-column label="标题" min-width="200" show-overflow-tooltip>
+          <template #default="{ row }">
+            <span style="cursor: pointer" @click="openDetail(row)">{{ row.title }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="类型" width="90" align="center">
+          <template #default="{ row }">
+            <el-tag size="small" :type="typeTagType(row.typeName)">{{ row.typeName }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="100" align="center">
+          <template #default="{ row }">
+            <el-tag size="small" :type="categoryType(row.statusCategory)">{{ row.statusName }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="优先级" width="90" align="center">
+          <template #default="{ row }">
+            <el-tag size="small" :type="priorityType(row.priority)">{{ priorityLabel(row.priority) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="经办人" prop="assigneeName" width="110" />
+        <el-table-column label="标签" prop="labelNames" width="130" show-overflow-tooltip />
+        <el-table-column label="截止日期" width="120" align="center">
+          <template #default="{ row }">
+            <span :style="{ color: dueColor(row) }">{{ row.dueDate || '-' }}</span>
+          </template>
+        </el-table-column>
+        <el-table-column label="操作" width="160" fixed="right" align="center">
+          <template #default="{ row }">
+            <el-button link type="primary" :icon="Edit" @click="handleEdit(row)">编辑</el-button>
+            <el-button link type="danger" :icon="Delete" @click="handleDelete(row)">删除</el-button>
+          </template>
+        </el-table-column>
+        <template #empty>
+          <div class="empty-tip">暂无 Issue</div>
+        </template>
+      </el-table>
+
+      <div class="pagination-container">
+        <el-pagination
+          v-model:current-page="queryParams.pageNum"
+          v-model:page-size="queryParams.pageSize"
+          :page-sizes="[10, 20, 50]"
+          :total="total"
+          layout="total, sizes, prev, pager, next"
+          @size-change="fetchList"
+          @current-change="fetchList"
+        />
+      </div>
+    </el-card>
+
+    <el-dialog v-model="open" :title="title" width="720px" append-to-body destroy-on-close>
+      <el-form ref="formRef" :model="form" :rules="rules" label-width="100px">
+        <el-form-item label="所属项目">
+          <el-select v-model="form.projectId" disabled style="width: 100%">
+            <el-option v-for="p in projects" :key="p.projectId" :label="`${p.projectKey} · ${p.name}`" :value="p.projectId" />
+          </el-select>
+        </el-form-item>
+        <el-row :gutter="16">
+          <el-col :span="12">
+            <el-form-item label="类型" prop="issueTypeId">
+              <el-select v-model="form.issueTypeId" style="width: 100%">
+                <el-option v-for="t in options.types" :key="t.typeId" :label="t.name" :value="t.typeId" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="优先级">
+              <el-select v-model="form.priority" style="width: 100%">
+                <el-option v-for="p in priorityOptions" :key="p.value" :label="p.label" :value="p.value" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="标题" prop="title">
+              <el-input v-model="form.title" placeholder="一句话描述，如 登录页 500 报错" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="经办人">
+              <el-select v-model="form.assigneeId" placeholder="未指派" clearable filterable style="width: 100%">
+                <el-option v-for="m in memberOptions" :key="m.userId" :label="m.nickname || m.username" :value="m.userId" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="Epic">
+              <el-select v-model="form.epicId" placeholder="无" clearable style="width: 100%">
+                <el-option v-for="e in options.epics" :key="e.epicId" :label="e.name" :value="e.epicId" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="组件">
+              <el-select v-model="form.componentId" placeholder="无" clearable style="width: 100%">
+                <el-option v-for="c in options.components" :key="c.componentId" :label="c.name" :value="c.componentId" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="标签">
+              <el-select v-model="form.labelIdList" placeholder="可多选" multiple clearable style="width: 100%">
+                <el-option v-for="l in options.labels" :key="l.labelId" :label="l.name" :value="l.labelId" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="开始日期">
+              <el-date-picker v-model="form.startDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="截止日期">
+              <el-date-picker v-model="form.dueDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="预估工时">
+              <el-input-number v-model="form.estimateHours" :min="0" :step="0.5" :precision="1" style="width: 100%" />
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="描述">
+              <el-input v-model="form.description" type="textarea" :rows="4" placeholder="Markdown 格式：现象、复现步骤、验收标准" />
+            </el-form-item>
+          </el-col>
+          <CustomFieldItems :fields="customFields" :values="form.customValues" :members="memberOptions" />
+        </el-row>
+      </el-form>
+      <template #footer>
+        <el-button @click="open = false">取 消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitForm">确 定</el-button>
+      </template>
+    </el-dialog>
+  </div>
+</template>
+
+<script setup>
+import { ref, reactive, computed, onMounted, watch } from 'vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Search, Refresh, Plus, Edit, Delete } from '@element-plus/icons-vue'
+import dayjs from 'dayjs'
+import { useRoute } from 'vue-router'
+import { listIssues, addIssue, editIssue, delIssue, issueStat, issueOptions, getIssue, fieldForm } from '@/api/jira'
+import { allProjects, projectMembers } from '@/api/jira'
+import CustomFieldItems from '@/views/jira/issue/components/CustomFieldItems.vue'
+import router from '@/router'
+
+const route = useRoute()
+const loading = ref(false)
+const submitting = ref(false)
+const rows = ref([])
+const total = ref(0)
+const stat = ref({})
+const projects = ref([])
+const options = reactive({ types: [], statuses: [], labels: [], epics: [], components: [] })
+const memberOptions = ref([])
+const open = ref(false)
+const title = ref('')
+const formRef = ref()
+
+const priorityOptions = [
+  { label: '最高', value: 'HIGHEST' },
+  { label: '高', value: 'HIGH' },
+  { label: '中', value: 'MEDIUM' },
+  { label: '低', value: 'LOW' },
+  { label: '最低', value: 'LOWEST' }
+]
+
+const queryParams = reactive({
+  pageNum: 1,
+  pageSize: 10,
+  projectId: route.query.projectId ? Number(route.query.projectId) : undefined,
+  title: '',
+  issueTypeId: undefined,
+  statusId: undefined,
+  priority: ''
+})
+
+const defaultForm = () => ({
+  issueId: undefined,
+  projectId: queryParams.projectId,
+  issueTypeId: undefined,
+  title: '',
+  description: '',
+  assigneeId: undefined,
+  priority: 'MEDIUM',
+  epicId: undefined,
+  componentId: undefined,
+  labelIdList: [],
+  startDate: null,
+  dueDate: null,
+  estimateHours: undefined,
+  customValues: {}
+})
+const form = ref(defaultForm())
+const rules = {
+  title: [{ required: true, message: '标题不能为空', trigger: 'blur' }],
+  issueTypeId: [{ required: true, message: '请选择类型', trigger: 'change' }]
+}
+
+// 自定义字段：表单字段定义 + 编辑回显值（fieldId -> 原始值）
+const customFields = ref([])
+const editExistingValues = ref([])
+
+const statCards = computed(() => [
+  { label: '全部', value: stat.value.total ?? 0, color: '#409eff' },
+  { label: '待办', value: stat.value.TODO ?? 0, color: '#909399' },
+  { label: '进行中', value: stat.value.DOING ?? 0, color: '#409eff' },
+  { label: '完成', value: stat.value.DONE ?? 0, color: '#67c23a' }
+])
+
+function priorityLabel(p) {
+  return priorityOptions.find((o) => o.value === p)?.label || p || '中'
+}
+function priorityType(p) {
+  return { HIGHEST: 'danger', HIGH: 'warning', MEDIUM: 'primary', LOW: 'info', LOWEST: 'info' }[p] || 'primary'
+}
+function typeTagType(name) {
+  return { 缺陷: 'danger', 任务: 'info', 故事: 'primary', 史诗: 'warning' }[name] || 'info'
+}
+function categoryType(c) {
+  return { TODO: 'info', DOING: 'primary', DONE: 'success' }[c] || 'info'
+}
+function dueColor(row) {
+  if (!row.dueDate || row.statusCategory === 'DONE') return '#606266'
+  const today = dayjs().format('YYYY-MM-DD')
+  if (row.dueDate < today) return '#f56c6c'
+  if (dayjs(row.dueDate).diff(dayjs(today), 'day') <= 2) return '#e6a23c'
+  return '#606266'
+}
+
+function fetchProjects() {
+  allProjects().then((res) => {
+    projects.value = res || []
+  })
+}
+function onProjectChange(projectId) {
+  fetchOptions(projectId)
+  fetchStat()
+}
+function fetchOptions(projectId) {
+  options.types = []
+  options.statuses = []
+  options.labels = []
+  options.epics = []
+  options.components = []
+  memberOptions.value = []
+  if (!projectId) return
+  issueOptions(projectId)
+    .then((res) => {
+      options.types = res?.types || []
+      options.statuses = res?.statuses || []
+      options.labels = res?.labels || []
+      options.epics = res?.epics || []
+      options.components = res?.components || []
+    })
+    .catch(() => { /* 无权访问时静默，列表查询仍可用 */ })
+  projectMembers(projectId)
+    .then((res) => {
+      memberOptions.value = res || []
+    })
+    .catch(() => { /* 忽略 */ })
+}
+function fetchList() {
+  loading.value = true
+  listIssues(queryParams)
+    .then((res) => {
+      rows.value = res.rows || []
+      total.value = res.total || 0
+    })
+    .finally(() => {
+      loading.value = false
+    })
+}
+function fetchStat() {
+  const params = queryParams.projectId ? { projectId: queryParams.projectId } : {}
+  issueStat(params).then((res) => {
+    stat.value = res || {}
+  })
+}
+function handleQuery() {
+  queryParams.pageNum = 1
+  fetchList()
+}
+function resetQuery() {
+  queryParams.title = ''
+  queryParams.issueTypeId = undefined
+  queryParams.statusId = undefined
+  queryParams.priority = ''
+  handleQuery()
+}
+function openDetail(row) {
+  router.push(`/jira/issue/detail/${row.issueId}`)
+}
+function handleAdd() {
+  if (!queryParams.projectId) {
+    ElMessage.warning('请先在搜索区选择项目')
+    return
+  }
+  customFields.value = []
+  editExistingValues.value = []
+  form.value = defaultForm()
+  title.value = '新建 Issue'
+  open.value = true
+}
+function handleEdit(row) {
+  customFields.value = []
+  editExistingValues.value = []
+  form.value = {
+    ...defaultForm(),
+    issueId: row.issueId,
+    projectId: row.projectId,
+    issueTypeId: row.issueTypeId,
+    title: row.title,
+    description: row.description,
+    assigneeId: row.assigneeId,
+    priority: row.priority,
+    epicId: row.epicId,
+    componentId: row.componentId,
+    labelIdList: (row.labelIds || '').split(',').map((s) => s.trim()).filter(Boolean).map(Number),
+    startDate: row.startDate,
+    dueDate: row.dueDate,
+    estimateHours: row.estimateHours,
+    customValues: {}
+  }
+  title.value = `修改 ${row.issueNo}`
+  open.value = true
+  // 自定义字段回显值从详情接口取
+  getIssue(row.issueId)
+    .then((res) => {
+      editExistingValues.value = res?.fieldValues || []
+      loadCustomFields(row.projectId, row.issueTypeId, editExistingValues.value)
+    })
+    .catch(() => { /* 回显失败时基础表单仍可用 */ })
+}
+
+/** 加载表单自定义字段并初始化值（创建用默认值；编辑用已有值） */
+function loadCustomFields(projectId, issueTypeId, existing) {
+  customFields.value = []
+  if (!projectId || !issueTypeId) {
+    form.value.customValues = {}
+    return
+  }
+  fieldForm(projectId, issueTypeId)
+    .then((res) => {
+      const fields = res || []
+      customFields.value = fields
+      const values = {}
+      for (const f of fields) {
+        const existingItem = existing?.find((v) => v.fieldId === f.fieldId)
+        // 编辑回显取已有值（无则空）；创建取默认值
+        const raw = existingItem ? existingItem.value : existing ? '' : f.defaultValue || ''
+        if (f.fieldType === 'MULTI_SELECT') {
+          values[f.fieldId] = (raw || '').split(',').map((s) => s.trim()).filter(Boolean)
+        } else if (f.fieldType === 'NUMBER') {
+          const n = raw === '' || raw == null ? undefined : Number(raw)
+          values[f.fieldId] = Number.isNaN(n) ? raw : n
+        } else {
+          values[f.fieldId] = raw || ''
+        }
+      }
+      form.value.customValues = values
+    })
+    .catch(() => {
+      customFields.value = []
+      form.value.customValues = {}
+    })
+}
+
+/** 类型切换后按新类型重新渲染自定义字段（未保存的值重置） */
+watch(
+  () => form.value.issueTypeId,
+  (typeId) => {
+    if (!typeId || !form.value.projectId) return
+    loadCustomFields(form.value.projectId, typeId, form.value.issueId ? editExistingValues.value : null)
+  }
+)
+
+/** 序列化自定义字段值（多选数组转逗号分隔，统一字符串） */
+function serializeFieldValues() {
+  return customFields.value.map((f) => {
+    const v = form.value.customValues?.[f.fieldId]
+    let value = ''
+    if (f.fieldType === 'MULTI_SELECT') {
+      value = Array.isArray(v) ? v.join(',') : ''
+    } else {
+      value = v == null ? '' : String(v)
+    }
+    return { fieldId: f.fieldId, value }
+  })
+}
+function submitForm() {
+  formRef.value.validate((valid) => {
+    if (!valid) return
+    submitting.value = true
+    const data = {
+      ...form.value,
+      labelIds: (form.value.labelIdList || []).join(','),
+      fieldValues: serializeFieldValues()
+    }
+    delete data.labelIdList
+    delete data.customValues
+    const api = data.issueId ? editIssue(data) : addIssue(data)
+    api
+      .then(() => {
+        ElMessage.success('操作成功')
+        open.value = false
+        fetchList()
+        fetchStat()
+      })
+      .finally(() => {
+        submitting.value = false
+      })
+  })
+}
+function handleDelete(row) {
+  ElMessageBox.confirm(`确认删除「${row.issueNo} ${row.title}」？其子任务将一并删除。`, '警告', { type: 'warning' }).then(() => {
+    delIssue(row.issueId).then(() => {
+      ElMessage.success('删除成功')
+      fetchList()
+      fetchStat()
+    })
+  })
+}
+
+onMounted(() => {
+  fetchProjects()
+  if (queryParams.projectId) {
+    fetchOptions(queryParams.projectId)
+  }
+  fetchList()
+  fetchStat()
+})
+</script>
