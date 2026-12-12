@@ -1,0 +1,96 @@
+package com.aip.platform.jira.controller;
+
+import com.aip.platform.common.PageResult;
+import com.aip.platform.common.R;
+import com.aip.platform.jira.entity.JiraIssue;
+import com.aip.platform.jira.service.IJiraIssueService;
+import com.aip.platform.system.vo.PageParam;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
+import java.util.Map;
+
+/**
+ * JIRA Issue 接口
+ *
+ * <p>REST 双映射兼容前端：{@code ""} 与 {@code /list}、{@code /add}、{@code /edit}、{@code /remove/{ids}} 均可访问。</p>
+ */
+@RestController
+@RequestMapping("/api/jira/issue")
+@RequiredArgsConstructor
+public class JiraIssueController {
+
+    private final IJiraIssueService issueService;
+
+    /**
+     * Issue 列表（分页）
+     */
+    @GetMapping({"", "/list"})
+    public R<PageResult<JiraIssue>> list(JiraIssue issue, PageParam query) {
+        return R.ok(issueService.selectPage(query, issue));
+    }
+
+    /**
+     * Issue 详情（含子任务）
+     */
+    @GetMapping({"/{issueId}", "/detail/{issueId}"})
+    public R<JiraIssue> detail(@PathVariable("issueId") Long issueId) {
+        return R.ok(issueService.selectById(issueId));
+    }
+
+    /**
+     * 新增 Issue
+     */
+    @PreAuthorize("@permissionChecker.has('jira:issue:add')")
+    @PostMapping({"", "/add"})
+    public R<JiraIssue> add(@RequestBody JiraIssue issue) {
+        issueService.insertIssue(issue);
+        return R.ok("新增成功", issue);
+    }
+
+    /**
+     * 修改 Issue
+     */
+    @PreAuthorize("@permissionChecker.has('jira:issue:edit')")
+    @PutMapping({"", "/edit"})
+    public R<Void> edit(@RequestBody JiraIssue issue) {
+        issueService.updateIssue(issue);
+        return R.ok();
+    }
+
+    /**
+     * 批量删除 Issue（级联子任务，逻辑删除）
+     */
+    @PreAuthorize("@permissionChecker.has('jira:issue:remove')")
+    @DeleteMapping({"/{ids}", "/remove/{ids}"})
+    public R<Void> remove(@PathVariable("ids") List<Long> ids) {
+        issueService.deleteIssues(ids);
+        return R.ok();
+    }
+
+    /**
+     * Issue 按状态类别统计：{total, TODO, DOING, DONE}
+     */
+    @GetMapping("/stat")
+    public R<Map<String, Object>> stat(@RequestParam(value = "projectId", required = false) Long projectId) {
+        return R.ok(issueService.selectStat(projectId));
+    }
+
+    /**
+     * 创建/编辑弹窗下拉数据：类型、状态、标签、Epic、组件
+     */
+    @GetMapping("/options")
+    public R<Map<String, Object>> options(@RequestParam("projectId") Long projectId) {
+        return R.ok(issueService.selectOptions(projectId));
+    }
+}
