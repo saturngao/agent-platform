@@ -141,6 +141,26 @@ public class JiraIssue extends BaseEntity {
     @TableField(exist = false)
     private String reporterName;
 
+    /** 逾期标记（路线图：截止日期已过且未完成，服务端计算回填） */
+    @TableField(exist = false)
+    private Boolean overdue;
+
+    /** 关联工作任务标题（work-integration：详情摘要展示） */
+    @TableField(exist = false)
+    private String workTaskTitle;
+
+    /** 关联工作任务状态 */
+    @TableField(exist = false)
+    private String workTaskStatus;
+
+    /** 关联工作任务负责人 */
+    @TableField(exist = false)
+    private String workTaskAssignee;
+
+    /** 关联工作任务进度（0~100） */
+    @TableField(exist = false)
+    private Integer workTaskProgress;
+
     /** 标签名称（逗号分隔，Service 回填） */
     @TableField(exist = false)
     private String labelNames;
@@ -152,6 +172,19 @@ public class JiraIssue extends BaseEntity {
     /** 自定义字段值（提交入参；详情回显时为解析后的列表） */
     @TableField(exist = false)
     private List<com.aip.platform.jira.vo.JiraFieldValueVO> fieldValues;
+
+    /** Issue 关联（详情双向展示：发起 + 被指向，Service 回填） */
+    @TableField(exist = false)
+    private List<com.aip.platform.jira.vo.JiraIssueLinkVO> links;
+
+    // ==================== 非数据库字段（更新链路元数据） ====================
+
+    /**
+     * 变更来源（不落库，仅传给更新链路做历史留痕与自动化触发控制）：
+     * LIST / BOARD / BULK / AUTOMATION / IMPORT；缺省按 LIST 处理。
+     */
+    @TableField(exist = false)
+    private String changeSource;
 
     // ==================== 非数据库字段（查询条件） ====================
 

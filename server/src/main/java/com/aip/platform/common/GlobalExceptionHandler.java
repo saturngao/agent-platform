@@ -44,6 +44,11 @@ public class GlobalExceptionHandler {
         return R.fail(400, "缺少必要参数: " + e.getParameterName());
     }
 
+    @ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public R<Void> handleMaxUpload(org.springframework.web.multipart.MaxUploadSizeExceededException e) {
+        return R.fail(400, "上传文件超过大小限制（单文件最大 60MB，单次请求合计最大 120MB）");
+    }
+
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public R<Void> handleNotReadable(HttpMessageNotReadableException e) {
         return R.fail(400, "请求体格式错误或为空");
