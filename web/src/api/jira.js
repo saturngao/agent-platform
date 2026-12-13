@@ -287,3 +287,103 @@ export function mailPrefs() {
 export function saveMailPrefs(eventTypes) {
   return http.put('/jira/notification/mail-prefs', { eventTypes })
 }
+
+/* --------------------------------- Sprint --------------------------------- */
+//   Sprint /jira/sprint  GET 列表?projectId= / POST / PUT / DELETE /jira/sprint/{sprintId}
+//   PUT /jira/sprint/start/{sprintId}  PUT /jira/sprint/close/{sprintId}  PUT /jira/sprint/plan
+
+// GET /jira/sprint?projectId= -> [{sprintId,name,goal,startDate,endDate,status,issueCount,openCount}]
+export function listSprints(projectId) {
+  return http.get('/jira/sprint', { projectId })
+}
+
+export function addSprint(data) {
+  return http.post('/jira/sprint', data)
+}
+
+export function editSprint(data) {
+  return http.put('/jira/sprint', data)
+}
+
+export function delSprint(sprintId) {
+  return http.del(`/jira/sprint/${sprintId}`)
+}
+
+// PUT /jira/sprint/start/{sprintId}（须已设置起止日期；项目单活跃约束）
+export function startSprint(sprintId) {
+  return http.put(`/jira/sprint/start/${sprintId}`)
+}
+
+// PUT /jira/sprint/close/{sprintId}  body {moveTo: 'BACKLOG' | 目标sprintId}
+export function closeSprint(sprintId, moveTo) {
+  return http.put(`/jira/sprint/close/${sprintId}`, { moveTo })
+}
+
+// PUT /jira/sprint/plan  body {sprintId, issueIds, action: 'ADD'|'REMOVE'}
+export function planSprint(sprintId, issueIds, action) {
+  return http.put('/jira/sprint/plan', { sprintId, issueIds, action })
+}
+
+/* -------------------------------- Backlog -------------------------------- */
+
+// GET /jira/backlog?projectId= -> Issue[]（按 backlog_rank 升序，刷新后顺序保持）
+export function listBacklog(projectId) {
+  return http.get('/jira/backlog', { projectId })
+}
+
+// PUT /jira/backlog/rank  body {issueId, prevIssueId, nextIssueId}（拖拽排序持久化）
+export function backlogRank(issueId, prevIssueId, nextIssueId) {
+  return http.put('/jira/backlog/rank', { issueId, prevIssueId, nextIssueId })
+}
+
+/* --------------------------------- 看板 --------------------------------- */
+//   看板 /jira/board  GET 列表?projectId= / POST / PUT / DELETE /jira/board/{boardId}
+//   列   /jira/board/column  POST / PUT / DELETE /jira/board/column/{columnId}
+//   数据 /jira/board/data?boardId=&sprintId=&assigneeId=&issueTypeId=&epicId=&labelId=
+//   拖拽 /jira/board/card/move  PUT
+
+// GET /jira/board?projectId= -> [{boardId,name,type,swimlane,columns:[...]}]
+export function listBoards(projectId) {
+  return http.get('/jira/board', { projectId })
+}
+
+export function addBoard(data) {
+  return http.post('/jira/board', data)
+}
+
+export function editBoard(data) {
+  return http.put('/jira/board', data)
+}
+
+export function delBoard(boardId) {
+  return http.del(`/jira/board/${boardId}`)
+}
+
+export function addBoardColumn(data) {
+  return http.post('/jira/board/column', data)
+}
+
+export function editBoardColumn(data) {
+  return http.put('/jira/board/column', data)
+}
+
+export function delBoardColumn(columnId) {
+  return http.del(`/jira/board/column/${columnId}`)
+}
+
+// GET /jira/board/data -> {board, sprint, columns:[{columnId,name,statusId,wipLimit,cardCount,overWip}], cards:[Issue]}
+export function boardData(params) {
+  return http.get('/jira/board/data', params)
+}
+
+// PUT /jira/board/card/move  body {issueId, columnId, prevIssueId, nextIssueId}（跨列=转迁）
+export function moveBoardCard(issueId, columnId, prevIssueId, nextIssueId) {
+  return http.put('/jira/board/card/move', { issueId, columnId, prevIssueId, nextIssueId })
+}
+
+/* ------------------------------- Epic 面板 ------------------------------- */
+
+// GET /jira/epic/stat?projectId= -> [{epicId,name,color,total,done,doneRate}]（含"无 Epic"分组）
+export function epicStat(projectId) {
+  return http.get('/jira/epic/stat', { projectId })
+}

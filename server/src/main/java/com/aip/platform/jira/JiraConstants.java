@@ -58,6 +58,25 @@ public final class JiraConstants {
     /** Backlog/Sprint rank 相邻卡片的默认间距 */
     public static final double RANK_GAP = 1000.0;
 
+    // ==================== Sprint 状态 ====================
+
+    public static final String SPRINT_PLANNED = "PLANNED";
+    public static final String SPRINT_ACTIVE = "ACTIVE";
+    public static final String SPRINT_CLOSED = "CLOSED";
+
+    // ==================== 看板 ====================
+
+    /** 看板类型 */
+    public static final String BOARD_SCRUM = "SCRUM";
+    public static final String BOARD_KANBAN = "KANBAN";
+
+    /** 泳道方式 */
+    public static final String SWIMLANE_NONE = "NONE";
+    public static final String SWIMLANE_ASSIGNEE = "ASSIGNEE";
+    public static final String SWIMLANE_EPIC = "EPIC";
+    public static final String SWIMLANE_PRIORITY = "PRIORITY";
+    public static final String SWIMLANE_TYPE = "TYPE";
+
     // ==================== 协作：附件限制 ====================
 
     /** 单个附件大小上限（与全局 multipart max-file-size 一致） */

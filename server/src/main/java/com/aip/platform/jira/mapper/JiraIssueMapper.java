@@ -109,6 +109,97 @@ public interface JiraIssueMapper extends BaseMapper<JiraIssue> {
     @Select("SELECT issue_id FROM jira_issue WHERE issue_no = #{issueNo} AND del_flag = 0 LIMIT 1")
     Long selectIssueIdByNo(@Param("issueNo") String issueNo);
 
+    // ==================== 敏捷规划（任务组 6） ====================
+
+    /**
+     * Backlog 视图：项目内未进 Sprint 的 Issue，按 backlog_rank 升序（null 排尾）+ 三参数数据权限
+     */
+    @Select("<script>" + ISSUE_COLUMNS
+            + " AND j.project_id = #{projectId} AND j.sprint_id IS NULL "
+            + DATA_PERMISSION
+            + " ORDER BY COALESCE(j.backlog_rank, 1.0E18) ASC, j.issue_id ASC</script>")
+    List<JiraIssue> selectBacklogByRank(@Param("projectId") Long projectId,
+                                        @Param("isAdmin") boolean isAdmin,
+                                        @Param("userId") Long userId);
+
+    /**
+     * Sprint 内 Issue：按 sprint_rank 升序（null 排尾）
+     */
+    @Select("<script>" + ISSUE_COLUMNS
+            + " AND j.sprint_id = #{sprintId} "
+            + DATA_PERMISSION
+            + " ORDER BY COALESCE(j.sprint_rank, 1.0E18) ASC, j.issue_id ASC</script>")
+    List<JiraIssue> selectSprintIssuesByRank(@Param("sprintId") Long sprintId,
+                                             @Param("isAdmin") boolean isAdmin,
+                                             @Param("userId") Long userId);
+
+    /**
+     * Sprint 尾部排序键（移入 Issue 追加用）
+     */
+    @Select("SELECT COALESCE(MAX(sprint_rank), 0) FROM jira_issue "
+            + "WHERE sprint_id = #{sprintId} AND del_flag = 0")
+    Double selectMaxSprintRank(@Param("sprintId") Long sprintId);
+
+    /**
+     * Sprint 内未完成（状态类别 != DONE）Issue（关闭 Sprint 时需处理遗留）
+     */
+    @Select("SELECT j.* FROM jira_issue j "
+            + "JOIN jira_status s ON j.status_id = s.status_id "
+            + "WHERE j.sprint_id = #{sprintId} AND j.del_flag = 0 AND s.category <> 'DONE' "
+            + "ORDER BY COALESCE(j.sprint_rank, 1.0E18) ASC, j.issue_id ASC")
+    List<JiraIssue> selectSprintIssuesNotDone(@Param("sprintId") Long sprintId);
+
+    /**
+     * Sprint 内全部 Issue（关闭时批量通知接收人计算）
+     */
+    @Select("SELECT j.* FROM jira_issue j "
+            + "WHERE j.sprint_id = #{sprintId} AND j.del_flag = 0")
+    List<JiraIssue> selectSprintIssuesAll(@Param("sprintId") Long sprintId);
+
+    /**
+     * 看板卡片：按项目 + 可选 Sprint 范围 + 快速筛选（我的/类型/Epic/标签），
+     * 联查展示列；列内排序由 Service 按 sprint_rank 分组完成
+     */
+    String BOARD_CARD_CONDITIONS =
+            " AND j.project_id = #{q.projectId}"
+                    + "<if test=\"q.sprintId != null\"> AND j.sprint_id = #{q.sprintId}</if>"
+                    + "<if test=\"q.assigneeId != null\"> AND j.assignee_id = #{q.assigneeId}</if>"
+                    + "<if test=\"q.issueTypeId != null\"> AND j.issue_type_id = #{q.issueTypeId}</if>"
+                    + "<if test=\"q.epicId != null\"> AND j.epic_id = #{q.epicId}</if>"
+                    + "<if test=\"q.labelId != null\">"
+                    + " AND CONCAT(',', j.label_ids, ',') LIKE CONCAT('%,', #{q.labelId}, ',%')</if>"
+                    + DATA_PERMISSION;
+
+    @Select("<script>" + ISSUE_COLUMNS + BOARD_CARD_CONDITIONS + "</script>")
+    List<JiraIssue> selectBoardCards(@Param("q") com.aip.platform.jira.vo.JiraBoardQuery q,
+                                     @Param("isAdmin") boolean isAdmin,
+                                     @Param("userId") Long userId);
+
+    /**
+     * 看板列内卡片 ID 与排序键（按 sprint_rank 升序；拖拽排序/整段重整用）。
+     * Scrum 看板列作用域 = 项目 + 状态 + Issue 所在 Sprint；Kanban 作用域 = 项目 + 状态（不区分 Sprint）。
+     */
+    @Select("<script>SELECT j.issue_id AS issueId, j.sprint_rank AS sprintRank FROM jira_issue j "
+            + "WHERE j.project_id = #{projectId} AND j.status_id = #{statusId} AND j.del_flag = 0 "
+            + "<if test=\"bySprint\"> AND j.sprint_id = #{sprintId}</if>"
+            + " ORDER BY COALESCE(j.sprint_rank, 1.0E18) ASC, j.issue_id ASC</script>")
+    List<JiraIssue> selectColumnCardRanks(@Param("projectId") Long projectId,
+                                          @Param("statusId") Long statusId,
+                                          @Param("sprintId") Long sprintId,
+                                          @Param("bySprint") boolean bySprint);
+
+    /**
+     * Epic 面板分组统计：按 epic_id 分组的总数与已完成数（epic_id 为 NULL 归入"无 Epic"）
+     */
+    @Select("SELECT j.epic_id AS epicId, COUNT(1) AS total, "
+            + "SUM(CASE WHEN s.category = 'DONE' THEN 1 ELSE 0 END) AS doneCnt "
+            + "FROM jira_issue j "
+            + "JOIN jira_status s ON j.status_id = s.status_id "
+            + "WHERE j.project_id = #{projectId} AND j.del_flag = 0 "
+            + "GROUP BY j.epic_id")
+    List<Map<String, Object>> selectEpicStat(@Param("projectId") Long projectId);
+
+
     // ==================== JQL 搜索与快速搜索（任务 4.3 / 4.5） ====================
 
     /**

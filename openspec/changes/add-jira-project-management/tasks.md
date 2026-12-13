@@ -44,12 +44,12 @@
 
 ## 6. 敏捷规划（Backlog/Sprint/看板）
 
-- [ ] 6.1 实现 Sprint 服务：创建/编辑/起止校验/单活跃 Sprint/启动/关闭（未完成 Issue 移回 Backlog 或指定 Sprint），接口验证生命周期四个场景
-- [ ] 6.2 实现 Backlog/看板 rank：DOUBLE 中值插入 + 间距耗尽整段重整（design D4），单元测试覆盖插入/重整
-- [ ] 6.3 实现看板服务与接口：列配置（WIP 上限）、泳道、快速筛选、列内排序、按 rank 聚合卡片数据
-- [ ] 6.4 前端 `views/jira/board/index.vue`：原生 HTML5 拖拽跨列（触发转迁、被拒回弹并提示）与列内排序、超限高亮，验证 spec 拖拽两场景
-- [ ] 6.5 前端 `views/jira/backlog/index.vue`：Backlog 拖拽排序持久化、Sprint 规划移入移出，验证刷新后顺序保持
-- [ ] 6.6 前端 `views/jira/epic/index.vue`：Epic 分组统计与完成度、联动看板过滤，验证 40% 完成度统计场景
+- [x] 6.1 实现 Sprint 服务：创建/编辑/起止校验/单活跃 Sprint/启动/关闭（未完成 Issue 移回 Backlog 或指定 Sprint），接口验证生命周期四个场景
+- [x] 6.2 实现 Backlog/看板 rank：DOUBLE 中值插入 + 间距耗尽整段重整（design D4），单元测试覆盖插入/重整
+- [x] 6.3 实现看板服务与接口：列配置（WIP 上限）、泳道、快速筛选、列内排序、按 rank 聚合卡片数据
+- [x] 6.4 前端 `views/jira/board/index.vue`：原生 HTML5 拖拽跨列（触发转迁、被拒回弹并提示）与列内排序、超限高亮，验证 spec 拖拽两场景
+- [x] 6.5 前端 `views/jira/backlog/index.vue`：Backlog 拖拽排序持久化、Sprint 规划移入移出，验证刷新后顺序保持
+- [x] 6.6 前端 `views/jira/epic/index.vue`：Epic 分组统计与完成度、联动看板过滤，验证 40% 完成度统计场景
 
 ## 7. 状态流转与自动化
 
