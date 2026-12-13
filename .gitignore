@@ -2,3 +2,13 @@
 .idea
 /target
 /server/target
+.claude
+.vibercode-backup
+.codebuddy
+.codegraph
+.openidea
+.agents
+.dsh
+.target
+.DS_Store
+**/data/wiki/

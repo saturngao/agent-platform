@@ -134,3 +134,12 @@ platform:
     vector-weight: 0.55
     # 一次性为分片补向量的最大条数，防止超大文档长时间占用
     embed-batch-max: 500
+  # 知识文档（类 Confluence：空间 / 页面树 / 附件 / AST 代码文档）
+  # 与 knowledge 域完全隔离：独立表 wiki_*、独立文件目录
+  wiki:
+    # 附件存储根目录，按 space_id/page_id/ 分层存放
+    dir: ./data/wiki
+    # 单个附件大小上限
+    attachment-max-size: 50MB
+    # 允许上传的扩展名白名单（逗号分隔）
+    allowed-extensions: pdf,doc,docx,xls,xlsx,ppt,pptx,md,txt,csv,png,jpg,jpeg,zip
