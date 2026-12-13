@@ -178,6 +178,9 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
             issue.setParentId(0L);
         }
 
+        // 标签去重：label_ids 逗号分隔，重复 id 仅保留一份（spec 标签管理）
+        issue.setLabelIds(normalizeLabelIds(issue.getLabelIds()));
+
         // 经办人：组件默认经办人兜底 + 姓名冗余
         if (issue.getAssigneeId() == null && issue.getComponentId() != null) {
             JiraComponent component = componentMapper.selectById(issue.getComponentId());
@@ -291,6 +294,8 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
         if (StrUtil.isNotBlank(issue.getPriority())) {
             issue.setPriority(issue.getPriority().trim().toUpperCase(Locale.ROOT));
         }
+        // 标签去重：label_ids 逗号分隔，重复 id 仅保留一份（spec 标签管理）
+        issue.setLabelIds(normalizeLabelIds(issue.getLabelIds()));
         resolveAssigneeName(issue);
 
         // ==================== 转迁校验链（任务组 7：规则存在→角色→条件→必填） ====================
@@ -565,6 +570,18 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
             throw new BusinessException("经办人不存在");
         }
         issue.setAssigneeName(StrUtil.isBlank(user.getNickname()) ? user.getUsername() : user.getNickname());
+    }
+
+    /** 标签去重：label_ids 逗号分隔，重复 id 仅保留一份（spec 标签管理：标签仅保留一份） */
+    private static String normalizeLabelIds(String labelIds) {
+        if (StrUtil.isBlank(labelIds)) {
+            return labelIds;
+        }
+        String joined = java.util.Arrays.stream(labelIds.split(","))
+                .map(String::trim).filter(s -> !s.isEmpty())
+                .distinct()
+                .collect(Collectors.joining(","));
+        return joined.isEmpty() ? null : joined;
     }
 
     /** 批量回填标签名（label_ids 逗号分隔 → 名称逗号分隔） */

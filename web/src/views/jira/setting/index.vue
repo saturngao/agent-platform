@@ -45,10 +45,10 @@
             </el-table-column>
             <el-table-column label="操作" width="260" fixed="right" align="center">
               <template #default="{ row }">
-                <el-button v-if="isSelect(row)" link type="primary" @click="openOptions(row)">选项管理</el-button>
-                <el-button link type="primary" :disabled="!projectId" @click="openBindings(row)">类型绑定</el-button>
-                <el-button link type="primary" @click="openEditField(row)">编辑</el-button>
-                <el-button link type="danger" @click="handleDeleteField(row)">删除</el-button>
+                <el-button v-if="isSelect(row) && canEditField" link type="primary" @click="openOptions(row)">选项管理</el-button>
+                <el-button v-if="canEditField" link type="primary" :disabled="!projectId" @click="openBindings(row)">类型绑定</el-button>
+                <el-button v-if="canEditField" link type="primary" @click="openEditField(row)">编辑</el-button>
+                <el-button v-if="canRemoveField" link type="danger" @click="handleDeleteField(row)">删除</el-button>
               </template>
             </el-table-column>
             <template #empty>
@@ -56,7 +56,7 @@
             </template>
           </el-table>
           <div class="table-toolbar">
-            <el-button type="primary" :icon="Plus" @click="openAddField">新建字段</el-button>
+            <el-button v-if="canAddField" type="primary" :icon="Plus" @click="openAddField">新建字段</el-button>
           </div>
         </el-tab-pane>
 
@@ -91,8 +91,8 @@
             </el-table-column>
             <el-table-column label="操作" width="130" fixed="right" align="center">
               <template #default="{ row }">
-                <el-button link type="primary" @click="openEditTransition(row)">编辑</el-button>
-                <el-button link type="danger" @click="handleDeleteTransition(row)">删除</el-button>
+                <el-button v-if="canEditWorkflow" link type="primary" @click="openEditTransition(row)">编辑</el-button>
+                <el-button v-if="canEditWorkflow" link type="danger" @click="handleDeleteTransition(row)">删除</el-button>
               </template>
             </el-table-column>
             <template #empty>
@@ -100,7 +100,7 @@
             </template>
           </el-table>
           <div class="table-toolbar">
-            <el-button type="primary" :icon="Plus" :disabled="!projectId" @click="openAddTransition">新建转迁规则</el-button>
+            <el-button v-if="canEditWorkflow" type="primary" :icon="Plus" :disabled="!projectId" @click="openAddTransition">新建转迁规则</el-button>
           </div>
         </el-tab-pane>
 
@@ -127,8 +127,8 @@
             </el-table-column>
             <el-table-column label="操作" width="130" fixed="right" align="center">
               <template #default="{ row }">
-                <el-button link type="primary" @click="openEditAutomation(row)">编辑</el-button>
-                <el-button link type="danger" @click="handleDeleteAutomation(row)">删除</el-button>
+                <el-button v-if="canEditAutomation" link type="primary" @click="openEditAutomation(row)">编辑</el-button>
+                <el-button v-if="canEditAutomation" link type="danger" @click="handleDeleteAutomation(row)">删除</el-button>
               </template>
             </el-table-column>
             <template #empty>
@@ -136,7 +136,7 @@
             </template>
           </el-table>
           <div class="table-toolbar">
-            <el-button type="primary" :icon="Plus" :disabled="!projectId" @click="openAddAutomation">新建自动化规则</el-button>
+            <el-button v-if="canEditAutomation" type="primary" :icon="Plus" :disabled="!projectId" @click="openAddAutomation">新建自动化规则</el-button>
           </div>
         </el-tab-pane>
 
@@ -162,8 +162,8 @@
             <el-table-column label="操作" width="170" fixed="right" align="center">
               <template #default="{ row }">
                 <el-button link type="primary" @click="openLogs(row)">投递日志</el-button>
-                <el-button link type="primary" @click="openEditWebhook(row)">编辑</el-button>
-                <el-button link type="danger" @click="handleDeleteWebhook(row)">删除</el-button>
+                <el-button v-if="canEditWebhook" link type="primary" @click="openEditWebhook(row)">编辑</el-button>
+                <el-button v-if="canEditWebhook" link type="danger" @click="handleDeleteWebhook(row)">删除</el-button>
               </template>
             </el-table-column>
             <template #empty>
@@ -171,7 +171,7 @@
             </template>
           </el-table>
           <div class="table-toolbar">
-            <el-button type="primary" :icon="Plus" :disabled="!projectId" @click="openAddWebhook">注册 Webhook</el-button>
+            <el-button v-if="canEditWebhook" type="primary" :icon="Plus" :disabled="!projectId" @click="openAddWebhook">注册 Webhook</el-button>
           </div>
         </el-tab-pane>
 
@@ -457,7 +457,7 @@
 </template>
 
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Delete, Download, Upload } from '@element-plus/icons-vue'
 import {
@@ -470,6 +470,20 @@ import {
 } from '@/api/jira'
 import { allProjects, projectMembers, issueOptions } from '@/api/jira'
 import { listDefs } from '@/api/workflow'
+import { useUserStore } from '@/stores/modules/user'
+
+const userStore = useUserStore()
+
+/** 按钮权限：超管角色或拥有指定权限字符 */
+function hasPerm(perms) {
+  return userStore.permissions?.includes(perms) || userStore.roles?.includes('admin')
+}
+const canAddField = computed(() => hasPerm('jira:field:add'))
+const canEditField = computed(() => hasPerm('jira:field:edit'))
+const canRemoveField = computed(() => hasPerm('jira:field:remove'))
+const canEditWorkflow = computed(() => hasPerm('jira:workflow:edit'))
+const canEditAutomation = computed(() => hasPerm('jira:automation:edit'))
+const canEditWebhook = computed(() => hasPerm('jira:webhook:edit'))
 
 const submitting = ref(false)
 const projects = ref([])

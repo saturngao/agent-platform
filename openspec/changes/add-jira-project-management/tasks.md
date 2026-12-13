@@ -94,10 +94,10 @@
 
 ## 12. 集成验收
 
-- [ ] 12.1 按 11 个 spec 的全部 Scenario 组织人工验收清单逐条过（admin/zhangwei/lisi 三角色），记录结果
-- [ ] 12.2 回归验证 work 模块零侵入：`/api/work/task`、`/api/work/log`、`/api/work/summary` 响应结构与部署前一致，现有页面操作正常
-- [ ] 12.3 全量运行 `server/src/test` 单元测试（JQL/转迁/rank/编号/字段值/通知/CSV）并全部通过；`mvn spring-boot:run` 启动无错误
-- [ ] 12.4 `web` `npm run dev` 完整走通：建项目 → 建 Issue → 看板拖拽 → Sprint 关闭 → 报表 → 工时同步 → AI 建议，全链路无阻断
+- [ ] 12.1 按 11 个 spec 的全部 Scenario 组织人工验收清单逐条过（admin/zhangwei/lisi 三角色），记录结果（见 acceptance.md：105/111 PASS，2 FAIL + 4 个 Requirement 管理入口缺失，待决策 G1-G6）
+- [x] 12.2 回归验证 work 模块零侵入：`/api/work/task`、`/api/work/log`、`/api/work/summary` 响应结构与部署前一致，现有页面操作正常
+- [x] 12.3 全量运行 `server/src/test` 单元测试（JQL/转迁/rank/编号/字段值/通知/CSV）并全部通过；`mvn spring-boot:run` 启动无错误
+- [x] 12.4 `web` `npm run dev` 完整走通：建项目 → 建 Issue → 看板拖拽 → Sprint 关闭 → 报表 → 工时同步 → AI 建议，全链路无阻断
 
 ## Workflow follow-up
 

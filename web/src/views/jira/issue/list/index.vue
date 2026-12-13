@@ -57,7 +57,7 @@
       </el-form>
 
       <div class="table-toolbar">
-        <el-button type="primary" :icon="Plus" :disabled="!queryParams.projectId" @click="handleAdd">新建 Issue</el-button>
+        <el-button v-if="canAddIssue" type="primary" :icon="Plus" :disabled="!queryParams.projectId" @click="handleAdd">新建 Issue</el-button>
         <el-button :icon="Refresh" @click="fetchList">刷新</el-button>
         <el-button
           v-if="canEditIssue"
@@ -379,6 +379,7 @@ const saveForm = reactive({ name: '', shared: false })
 function hasPerm(perms) {
   return userStore.permissions?.includes(perms) || userStore.roles?.includes('admin')
 }
+const canAddIssue = computed(() => hasPerm('jira:issue:add'))
 const canSaveFilter = computed(() => hasPerm('jira:filter:add'))
 const canRemoveFilter = computed(() => hasPerm('jira:filter:remove'))
 const canEditIssue = computed(() => hasPerm('jira:issue:edit'))
