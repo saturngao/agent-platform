@@ -20,8 +20,7 @@ class JiraTextSimilarityTest {
     @Test
     void identicalTextScoresOne() {
         assertEquals(1.0, JiraTextSimilarity.similarity("登录页 500 报错", "登录页 500 报错"));
-        assertEquals(1.0, JiraTextSimilarity.similarity("Payment broken", "payment  BROKEN "))
-;
+        assertEquals(1.0, JiraTextSimilarity.similarity("Payment broken", "payment  BROKEN "));
     }
 
     @Test
