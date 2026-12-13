@@ -582,3 +582,53 @@ export function linkWorkTask(issueId, taskId) {
 export function unlinkWorkTask(issueId) {
   return http.del(`/jira/issue/work-task/${issueId}`)
 }
+
+/* ------------------------- 报表与导入导出（任务组 10） ------------------------- */
+//   报表  /jira/report            GET dashboard|burndown|velocity|cumulative
+//   导出  /jira/issue/export      GET（当前筛选/JQL，CSV，UTF-8 with BOM，需 jira:issue:export）
+//   导入  /jira/issue/import      GET template / POST 上传（逐行校验整批回滚，需 jira:issue:import）
+
+// GET /jira/report/dashboard?projectId=&beginDate=&endDate=
+//   -> {total, category[{category,name,value}], byAssignee[{name,value}], byPriority[{name,value}], trend{dates,created,done}}
+export function reportDashboard(params) {
+  return http.get('/jira/report/dashboard', params)
+}
+
+// GET /jira/report/burndown?sprintId=&metric=COUNT|HOURS&skipWeekend=0|1
+//   -> {sprint, metric, dates, actual, ideal, total}（Sprint 关闭后固定）
+export function reportBurndown(params) {
+  return http.get('/jira/report/burndown', params)
+}
+
+// GET /jira/report/velocity?projectId=&count=&metric=COUNT|HOURS
+//   -> {metric, sprints[{...,value}], average, enough}（enough=false 时显示占位提示）
+export function reportVelocity(params) {
+  return http.get('/jira/report/velocity', params)
+}
+
+// GET /jira/report/cumulative?projectId=&beginDate=&endDate=（近 30/90 天或自定义）
+//   -> {beginDate, endDate, dates, TODO[], DOING[], DONE[]}
+export function reportCumulative(params) {
+  return http.get('/jira/report/cumulative', params)
+}
+
+// GET /jira/issue/export  query 与列表一致（可含 jql）  blob（BOM CSV）
+export function exportIssues(params) {
+  return http.get('/jira/issue/export', params, { responseType: 'blob' })
+}
+
+// GET /jira/issue/import/template  blob（列头+示例行）
+export function importTemplate() {
+  return http.get('/jira/issue/import/template', {}, { responseType: 'blob' })
+}
+
+// POST /jira/issue/import  multipart {projectId, file} -> {imported, issueNos}
+export function importIssues(projectId, file) {
+  const form = new FormData()
+  form.append('projectId', String(projectId))
+  form.append('file', file)
+  return http.post('/jira/issue/import', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 300000
+  })
+}

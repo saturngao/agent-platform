@@ -7,9 +7,13 @@ import com.aip.platform.jira.automation.JiraChangeHistoryService;
 import com.aip.platform.jira.entity.JiraChangeHistory;
 import com.aip.platform.jira.entity.JiraIssue;
 import com.aip.platform.jira.service.IJiraIssueService;
+import com.aip.platform.jira.service.IJiraIssueTransferService;
 import com.aip.platform.system.vo.PageParam;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,7 +24,10 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 
@@ -37,6 +44,7 @@ public class JiraIssueController {
     private final IJiraIssueService issueService;
     private final JiraChangeHistoryService historyService;
     private final com.aip.platform.jira.work.JiraWorkBridgeService workBridge;
+    private final IJiraIssueTransferService transferService;
 
     /**
      * Issue 列表（分页）
@@ -165,5 +173,49 @@ public class JiraIssueController {
     public static class WorkTaskLinkVO {
         private Long issueId;
         private Long taskId;
+    }
+
+    // ==================== 导入导出（任务组 10，spec reporting） ====================
+
+    /**
+     * 导出当前查询结果为 CSV：与列表页筛选 / JQL 搜索同一查询链路；
+     * UTF-8 with BOM（Excel 中文不乱码）+ RFC4180 转义；需 jira:issue:export 权限
+     */
+    @PreAuthorize("@permissionChecker.has('jira:issue:export')")
+    @GetMapping("/export")
+    public ResponseEntity<byte[]> export(JiraIssue issue,
+                                         @RequestParam(value = "jql", required = false) String jql) {
+        byte[] csv = transferService.exportCsv(issue, jql);
+        String fileName = URLEncoder.encode("jira-issues.csv", StandardCharsets.UTF_8)
+                .replace("+", "%20");
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + fileName)
+                .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
+                .body(csv);
+    }
+
+    /**
+     * 导入模板下载（列头 + 示例行，UTF-8 with BOM）；需 jira:issue:import 权限
+     */
+    @PreAuthorize("@permissionChecker.has('jira:issue:import')")
+    @GetMapping("/import/template")
+    public ResponseEntity<byte[]> importTemplate() {
+        String fileName = URLEncoder.encode("jira-issue-import-template.csv", StandardCharsets.UTF_8)
+                .replace("+", "%20");
+        return ResponseEntity.ok()
+                .header(HttpHeaders.CONTENT_DISPOSITION, "attachment; filename*=UTF-8''" + fileName)
+                .contentType(MediaType.parseMediaType("text/csv;charset=UTF-8"))
+                .body(transferService.importTemplate());
+    }
+
+    /**
+     * CSV 批量导入创建 Issue：逐行校验（错误带行号与列名）、任一行失败整批回滚、
+     * 单次上限 1000 行；需 jira:issue:import 权限
+     */
+    @PreAuthorize("@permissionChecker.has('jira:issue:import')")
+    @PostMapping("/import")
+    public R<Map<String, Object>> importIssues(@RequestParam("projectId") Long projectId,
+                                               @RequestParam("file") MultipartFile file) {
+        return R.ok("导入成功", transferService.importCsv(projectId, file));
     }
 }

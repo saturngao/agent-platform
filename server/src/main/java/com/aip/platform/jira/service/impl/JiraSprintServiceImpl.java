@@ -8,6 +8,7 @@ import com.aip.platform.jira.JiraConstants;
 import com.aip.platform.jira.entity.JiraIssue;
 import com.aip.platform.jira.entity.JiraProject;
 import com.aip.platform.jira.entity.JiraSprint;
+import com.aip.platform.jira.automation.JiraChangeHistoryService;
 import com.aip.platform.jira.mapper.JiraIssueMapper;
 import com.aip.platform.jira.mapper.JiraSprintMapper;
 import com.aip.platform.jira.notify.JiraNotifyService;
@@ -27,6 +28,9 @@ import java.util.Map;
 
 /**
  * JIRA Sprint 业务实现（生命周期 / 规划 / Backlog 排序）
+ *
+ * <p>Sprint 成员变更（规划移入移出、关闭/删除时的批量迁移）写变更历史「Sprint」留痕，
+ * 供已关闭 Sprint 的燃尽图按关闭时刻回放口径（spec：Sprint 关闭后图固定不变）。</p>
  */
 @Service
 @RequiredArgsConstructor
@@ -36,6 +40,7 @@ public class JiraSprintServiceImpl implements IJiraSprintService {
     private final JiraIssueMapper issueMapper;
     private final IJiraProjectService projectService;
     private final JiraNotifyService notifyService;
+    private final JiraChangeHistoryService historyService;
 
     @Override
     public List<JiraSprint> selectSprints(Long projectId) {
@@ -322,7 +327,7 @@ public class JiraSprintServiceImpl implements IJiraSprintService {
         return rows.get(0);
     }
 
-    /** 移入 Sprint：sprint_id 变更 + sprint_rank 尾部追加 */
+    /** 移入 Sprint：sprint_id 变更 + sprint_rank 尾部追加 + 「Sprint」留痕 */
     private void appendToSprint(JiraIssue issue, Long sprintId) {
         Double max = issueMapper.selectMaxSprintRank(sprintId);
         JiraIssue patch = new JiraIssue();
@@ -330,9 +335,10 @@ public class JiraSprintServiceImpl implements IJiraSprintService {
         patch.setSprintId(sprintId);
         patch.setSprintRank((max == null ? 0 : max) + JiraRanks.gap(1));
         issueMapper.updateById(patch);
+        recordSprintChange(issue, sprintName(issue.getSprintId()), sprintName(sprintId));
     }
 
-    /** 移回 Backlog：sprint_id 置空 + backlog_rank 尾部追加 */
+    /** 移回 Backlog：sprint_id 置空 + backlog_rank 尾部追加 + 「Sprint」留痕 */
     private void appendToBacklog(JiraIssue issue) {
         Double max = issueMapper.selectMaxBacklogRank(issue.getProjectId());
         JiraIssue patch = new JiraIssue();
@@ -342,6 +348,7 @@ public class JiraSprintServiceImpl implements IJiraSprintService {
                 .eq(JiraIssue::getIssueId, issue.getIssueId())
                 .set(JiraIssue::getSprintId, null)
                 .set(JiraIssue::getBacklogRank, (max == null ? 0 : max) + JiraRanks.gap(1)));
+        recordSprintChange(issue, sprintName(issue.getSprintId()), "Backlog");
     }
 
     /** 批量移回 Backlog（关闭/删除 Sprint） */
@@ -357,6 +364,7 @@ public class JiraSprintServiceImpl implements IJiraSprintService {
                     .set(JiraIssue::getSprintId, null)
                     .set(JiraIssue::getBacklogRank, next));
             next += JiraRanks.gap(1);
+            recordSprintChange(issue, sprintName(issue.getSprintId()), "Backlog");
         }
     }
 
@@ -371,7 +379,27 @@ public class JiraSprintServiceImpl implements IJiraSprintService {
             patch.setSprintRank(next);
             issueMapper.updateById(patch);
             next += JiraRanks.gap(1);
+            recordSprintChange(issue, sprintName(issue.getSprintId()), target.getName());
         }
+    }
+
+    /** Sprint 成员变更留痕（oldValue/newValue 为 Sprint 名称；Backlog 表示未进迭代） */
+    private void recordSprintChange(JiraIssue issue, String oldName, String newName) {
+        try {
+            historyService.recordManualChange(issue.getIssueId(), "Sprint",
+                    oldName, newName, JiraConstants.SOURCE_LIST);
+        } catch (Exception ignored) {
+            // 留痕失败不影响规划/关闭本身
+        }
+    }
+
+    /** Sprint 名称（可空的 sprintId → null） */
+    private String sprintName(Long sprintId) {
+        if (sprintId == null) {
+            return null;
+        }
+        JiraSprint sprint = sprintMapper.selectById(sprintId);
+        return sprint == null ? String.valueOf(sprintId) : sprint.getName();
     }
 
     /** 整段重整结果持久化 */

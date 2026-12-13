@@ -65,6 +65,7 @@
           :disabled="!selectedIssues.length"
           @click="openBulkTransition"
         >批量转迁（{{ selectedIssues.length }}）</el-button>
+        <el-button v-if="canExportIssue" :icon="Download" :loading="exporting" @click="handleExport">导出 CSV</el-button>
         <el-input
           v-model="quickKeyword"
           placeholder="快速搜索：编号 / 标题 / 标签，如 NRM-12"
@@ -287,12 +288,12 @@
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Edit, Delete, CollectionTag, Position } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, Edit, Delete, CollectionTag, Position, Download } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { useRoute } from 'vue-router'
 import {
   listIssues, addIssue, editIssue, delIssue, issueStat, issueOptions, getIssue, fieldForm,
-  searchIssues, quickSearchIssues, listFilters, addFilter, delFilter, bulkTransition
+  searchIssues, quickSearchIssues, listFilters, addFilter, delFilter, bulkTransition, exportIssues
 } from '@/api/jira'
 import { allProjects, projectMembers } from '@/api/jira'
 import CustomFieldItems from '@/views/jira/issue/components/CustomFieldItems.vue'
@@ -350,6 +351,35 @@ const canSaveFilter = computed(() => hasPerm('jira:filter:add'))
 const canRemoveFilter = computed(() => hasPerm('jira:filter:remove'))
 const canEditIssue = computed(() => hasPerm('jira:issue:edit'))
 const canRemoveIssue = computed(() => hasPerm('jira:issue:remove'))
+const canExportIssue = computed(() => hasPerm('jira:issue:export'))
+
+/* ------------------------------- 导出 CSV ------------------------------- */
+
+const exporting = ref(false)
+
+/** 导出与当前查询一致：筛选参数与 JQL 一并提交（后端与列表同一查询链路） */
+function handleExport() {
+  exporting.value = true
+  const params = {}
+  Object.keys(queryParams).forEach((k) => {
+    if (k === 'pageNum' || k === 'pageSize') return
+    if (queryParams[k] !== undefined && queryParams[k] !== '') params[k] = queryParams[k]
+  })
+  exportIssues(params)
+    .then((res) => {
+      const blob = res?.data instanceof Blob ? res.data : new Blob([res])
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `jira-issues-${dayjs().format('YYYYMMDD-HHmmss')}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+      ElMessage.success('导出成功（UTF-8 with BOM，Excel 可直接打开）')
+    })
+    .finally(() => {
+      exporting.value = false
+    })
+}
 
 /* ------------------------------ 转迁 / 批量转迁 ------------------------------ */
 

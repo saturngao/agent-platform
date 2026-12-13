@@ -315,4 +315,41 @@ public interface JiraIssueMapper extends BaseMapper<JiraIssue> {
     List<JiraIssue> selectQuickList(@Param("kw") String kw,
                                     @Param("isAdmin") boolean isAdmin,
                                     @Param("userId") Long userId);
+
+    // ==================== 报表统计（任务组 10） ====================
+
+    /**
+     * 按经办人分布（未指派归「未指派」，数据权限 + 可选项目过滤）
+     */
+    @Select("<script>SELECT COALESCE(NULLIF(j.assignee_name, ''), '未指派') AS name, COUNT(1) AS cnt "
+            + "FROM jira_issue j WHERE j.del_flag = 0 "
+            + "<if test=\"projectId != null\"> AND j.project_id = #{projectId}</if>"
+            + DATA_PERMISSION
+            + " GROUP BY COALESCE(NULLIF(j.assignee_name, ''), '未指派') ORDER BY cnt DESC, name ASC</script>")
+    List<Map<String, Object>> selectAssigneeStat(@Param("projectId") Long projectId,
+                                                 @Param("isAdmin") boolean isAdmin,
+                                                 @Param("userId") Long userId);
+
+    /**
+     * 按优先级分布（数据权限 + 可选项目过滤）
+     */
+    @Select("<script>SELECT COALESCE(NULLIF(j.priority, ''), 'MEDIUM') AS priority, COUNT(1) AS cnt "
+            + "FROM jira_issue j WHERE j.del_flag = 0 "
+            + "<if test=\"projectId != null\"> AND j.project_id = #{projectId}</if>"
+            + DATA_PERMISSION
+            + " GROUP BY COALESCE(NULLIF(j.priority, ''), 'MEDIUM')</script>")
+    List<Map<String, Object>> selectPriorityStat(@Param("projectId") Long projectId,
+                                                 @Param("isAdmin") boolean isAdmin,
+                                                 @Param("userId") Long userId);
+
+    /**
+     * 按 ID 批量取 Issue（联查展示名；燃尽图「已关闭 Sprint 的移出 Issue」回放范围用），三参数数据权限
+     */
+    @Select("<script>" + ISSUE_COLUMNS + " AND j.issue_id IN "
+            + "<foreach collection=\"ids\" item=\"id\" open=\"(\" separator=\",\" close=\")\">#{id}</foreach>"
+            + DATA_PERMISSION
+            + " ORDER BY j.issue_id ASC</script>")
+    List<JiraIssue> selectIssuesByIds(@Param("ids") List<Long> ids,
+                                      @Param("isAdmin") boolean isAdmin,
+                                      @Param("userId") Long userId);
 }

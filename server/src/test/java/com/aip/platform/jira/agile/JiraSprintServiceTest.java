@@ -33,8 +33,18 @@ class JiraSprintServiceTest extends JiraAgileH2Base {
                 session.getMapper(com.aip.platform.jira.mapper.JiraWatcherMapper.class),
                 new MapConfigService(),
                 new RecordingMailService());
+        com.aip.platform.jira.automation.JiraChangeHistoryService history =
+                new com.aip.platform.jira.automation.JiraChangeHistoryService(
+                        session.getMapper(com.aip.platform.jira.mapper.JiraChangeHistoryMapper.class),
+                        session.getMapper(com.aip.platform.jira.mapper.JiraStatusMapper.class),
+                        session.getMapper(com.aip.platform.jira.mapper.JiraEpicMapper.class),
+                        session.getMapper(com.aip.platform.jira.mapper.JiraComponentMapper.class),
+                        session.getMapper(com.aip.platform.jira.mapper.JiraLabelMapper.class),
+                        session.getMapper(com.aip.platform.jira.mapper.JiraSprintMapper.class),
+                        session.getMapper(com.aip.platform.jira.mapper.JiraVersionMapper.class),
+                        org.mockito.Mockito.mock(com.aip.platform.jira.service.IJiraFieldService.class));
         return new JiraSprintServiceImpl(session.getMapper(JiraSprintMapper.class),
-                session.getMapper(JiraIssueMapper.class), projectService, notify);
+                session.getMapper(JiraIssueMapper.class), projectService, notify, history);
     }
 
     private JiraIssue issue(Long issueId) {

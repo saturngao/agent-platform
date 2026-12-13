@@ -174,6 +174,29 @@
             <el-button type="primary" :icon="Plus" :disabled="!projectId" @click="openAddWebhook">注册 Webhook</el-button>
           </div>
         </el-tab-pane>
+
+        <el-tab-pane label="导入导出" name="transfer">
+          <el-alert type="info" :closable="false" show-icon style="margin-bottom: 12px"
+            title="CSV 批量导入 Issue：先下载模板，在列头下填写数据（示例行请删除或修改）；单次上限 1000 行，任一行校验失败整批不入库。" />
+          <div class="transfer-actions">
+            <el-button :icon="Download" @click="handleDownloadTemplate">下载导入模板</el-button>
+            <el-upload
+              :show-file-list="false"
+              accept=".csv"
+              :disabled="!projectId"
+              :before-upload="handleImportUpload"
+            >
+              <el-button type="primary" :icon="Upload" :disabled="!projectId" :loading="importing">
+                {{ projectId ? '上传 CSV 导入' : '请先选择项目' }}
+              </el-button>
+            </el-upload>
+            <span v-if="importResult" class="transfer-result">
+              成功导入 {{ importResult.imported }} 条：
+              <el-tag v-for="no in (importResult.issueNos || []).slice(0, 10)" :key="no" size="small" style="margin-right: 4px">{{ no }}</el-tag>
+              <span v-if="(importResult.issueNos || []).length > 10">等 {{ importResult.issueNos.length }} 条</span>
+            </span>
+          </div>
+        </el-tab-pane>
       </el-tabs>
     </el-card>
 
@@ -436,13 +459,14 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Refresh, Delete } from '@element-plus/icons-vue'
+import { Plus, Refresh, Delete, Download, Upload } from '@element-plus/icons-vue'
 import {
   listFields, addField, editField, delField,
   addFieldOption, editFieldOption, delFieldOption, saveFieldBindings,
   listTransitions, addTransition, editTransition, delTransition,
   listAutomation, addAutomation, editAutomation, enableAutomation, delAutomation,
-  listWebhooks, addWebhook, editWebhook, enableWebhook, delWebhook, webhookLogs
+  listWebhooks, addWebhook, editWebhook, enableWebhook, delWebhook, webhookLogs,
+  importTemplate, importIssues
 } from '@/api/jira'
 import { allProjects, projectMembers, issueOptions } from '@/api/jira'
 import { listDefs } from '@/api/workflow'
@@ -560,8 +584,50 @@ function fetchFields() {
       fieldLoading.value = false
     })
 }
+/* ------------------------------ 导入导出（任务组 10） ------------------------------ */
+
+const importing = ref(false)
+const importResult = ref(null)
+
+function saveBlob(res, fileName) {
+  const blob = res?.data instanceof Blob ? res.data : new Blob([res])
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName
+  a.click()
+  URL.revokeObjectURL(url)
+}
+
+function handleDownloadTemplate() {
+  importTemplate().then((res) => {
+    saveBlob(res, 'jira-issue-import-template.csv')
+    ElMessage.success('模板已下载（UTF-8 with BOM）')
+  })
+}
+
+/** el-upload before-upload：返回 false 阻止默认上传，手动走 FormData 提交 */
+function handleImportUpload(file) {
+  if (!projectId.value) {
+    ElMessage.warning('请先选择项目')
+    return false
+  }
+  importing.value = true
+  importResult.value = null
+  importIssues(projectId.value, file)
+    .then((res) => {
+      importResult.value = res
+      ElMessage.success(`导入成功：${res?.imported ?? 0} 条`)
+    })
+    .finally(() => {
+      importing.value = false
+    })
+  return false
+}
+
 function onProjectChange() {
   reloadActiveTab()
+  importResult.value = null
   if (projectId.value) {
     issueOptions(projectId.value)
       .then((res) => {
@@ -1112,5 +1178,15 @@ onMounted(() => {
   color: #909399;
   font-size: 13px;
   padding: 8px 0;
+}
+.transfer-actions {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.transfer-result {
+  color: #67c23a;
+  font-size: 13px;
 }
 </style>

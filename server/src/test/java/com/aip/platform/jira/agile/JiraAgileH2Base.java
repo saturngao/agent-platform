@@ -73,6 +73,12 @@ public abstract class JiraAgileH2Base {
                     + "issue_no VARCHAR(32), batch_ids TEXT, read_flag TINYINT, del_flag TINYINT,"
                     + "create_by VARCHAR(64), create_time DATETIME, update_by VARCHAR(64),"
                     + "update_time DATETIME, remark VARCHAR(500))");
+            st.execute("CREATE TABLE IF NOT EXISTS jira_change_history ("
+                    + "history_id BIGINT AUTO_INCREMENT PRIMARY KEY, issue_id BIGINT,"
+                    + "field_name VARCHAR(50), old_value VARCHAR(2000), new_value VARCHAR(2000),"
+                    + "operator VARCHAR(64), source VARCHAR(20), del_flag TINYINT,"
+                    + "create_by VARCHAR(64), create_time DATETIME, update_by VARCHAR(64),"
+                    + "update_time DATETIME, remark VARCHAR(500))");
         }
 
         MybatisConfiguration configuration = new MybatisConfiguration();
@@ -96,6 +102,11 @@ public abstract class JiraAgileH2Base {
         configuration.addMapper(com.aip.platform.jira.mapper.JiraProjectMapper.class);
         configuration.addMapper(com.aip.platform.jira.mapper.JiraWatcherMapper.class);
         configuration.addMapper(com.aip.platform.jira.mapper.JiraNotificationMapper.class);
+        // Sprint 成员变更留痕链路（JiraChangeHistoryService 构造依赖；本基座查询路径不触及其余表）
+        configuration.addMapper(com.aip.platform.jira.mapper.JiraChangeHistoryMapper.class);
+        configuration.addMapper(com.aip.platform.jira.mapper.JiraComponentMapper.class);
+        configuration.addMapper(com.aip.platform.jira.mapper.JiraLabelMapper.class);
+        configuration.addMapper(com.aip.platform.jira.mapper.JiraVersionMapper.class);
         sqlSessionFactory = new MybatisSqlSessionFactoryBuilder().build(configuration);
     }
 
@@ -156,7 +167,7 @@ public abstract class JiraAgileH2Base {
     void init() throws Exception {
         session = sqlSessionFactory.openSession(true);
         try (Statement st = dataSource.getConnection().createStatement()) {
-            for (String table : new String[]{"jira_notification", "jira_watcher", "jira_board_column",
+            for (String table : new String[]{"jira_change_history", "jira_notification", "jira_watcher", "jira_board_column",
                     "jira_board", "jira_sprint", "jira_issue", "jira_project_member", "sys_user",
                     "jira_component", "jira_epic", "jira_status", "jira_issue_type", "jira_project"}) {
                 st.execute("DELETE FROM " + table);
