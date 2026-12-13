@@ -34,18 +34,54 @@
             <el-option v-for="p in priorityOptions" :key="p.value" :label="p.label" :value="p.value" />
           </el-select>
         </el-form-item>
+        <el-form-item label="筛选器">
+          <el-select v-model="selectedFilterId" placeholder="选择已保存筛选器" clearable filterable style="width: 220px" @change="onFilterChange">
+            <el-option v-for="f in filters" :key="f.filterId" :label="filterLabel(f)" :value="f.filterId" />
+          </el-select>
+          <el-button v-if="selectedFilterId && canRemoveFilter" link type="danger" :icon="Delete" style="margin-left: 8px" @click="handleDeleteFilter">删除</el-button>
+        </el-form-item>
+        <el-form-item label="JQL">
+          <el-input
+            v-model="queryParams.jql"
+            placeholder="如 project = NRM AND status in (待办, 进行中) ORDER BY priority DESC"
+            clearable
+            style="width: 360px"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
         <el-form-item>
           <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
           <el-button :icon="Refresh" @click="resetQuery">重置</el-button>
+          <el-button v-if="canSaveFilter" :icon="CollectionTag" :disabled="!queryParams.jql" @click="openSaveDialog">保存当前查询</el-button>
         </el-form-item>
       </el-form>
 
       <div class="table-toolbar">
-        <el-button type="primary" :icon="Plus" :disabled="!queryParams.projectId" @click="handleAdd">新建 Issue</el-button>
+        <el-button v-if="canAddIssue" type="primary" :icon="Plus" :disabled="!queryParams.projectId" @click="handleAdd">新建 Issue</el-button>
         <el-button :icon="Refresh" @click="fetchList">刷新</el-button>
+        <el-button
+          v-if="canEditIssue"
+          type="warning"
+          :disabled="!selectedIssues.length"
+          @click="openBulkTransition"
+        >批量转迁（{{ selectedIssues.length }}）</el-button>
+        <el-button v-if="canExportIssue" :icon="Download" :loading="exporting" @click="handleExport">导出 CSV</el-button>
+        <el-input
+          v-model="quickKeyword"
+          placeholder="快速搜索：编号 / 标题 / 标签，如 NRM-12"
+          clearable
+          style="width: 300px; margin-left: 8px"
+          @keyup.enter="handleQuickSearch"
+          @clear="handleQuickClear"
+        >
+          <template #append>
+            <el-button :icon="Search" @click="handleQuickSearch" />
+          </template>
+        </el-input>
       </div>
 
-      <el-table v-loading="loading" :data="rows" border>
+      <el-table v-loading="loading" :data="rows" border @selection-change="onSelectionChange">
+        <el-table-column v-if="canEditIssue" type="selection" width="42" align="center" />
         <el-table-column label="编号" width="110" align="center">
           <template #default="{ row }">
             <el-link type="primary" @click="openDetail(row)">{{ row.issueNo }}</el-link>
@@ -78,10 +114,11 @@
             <span :style="{ color: dueColor(row) }">{{ row.dueDate || '-' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right" align="center">
+        <el-table-column label="操作" width="220" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" :icon="Edit" @click="handleEdit(row)">编辑</el-button>
-            <el-button link type="danger" :icon="Delete" @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="canEditIssue" link type="success" :icon="Position" @click="openTransition(row)">转迁</el-button>
+            <el-button v-if="canEditIssue" link type="primary" :icon="Edit" @click="handleEdit(row)">编辑</el-button>
+            <el-button v-if="canRemoveIssue" link type="danger" :icon="Delete" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
         <template #empty>
@@ -126,7 +163,38 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="标题" prop="title">
-              <el-input v-model="form.title" placeholder="一句话描述，如 登录页 500 报错" />
+              <div class="title-row">
+                <el-input v-model="form.title" placeholder="一句话描述，如 登录页 500 报错" />
+                <el-button v-if="canRunAi" :loading="aiSuggesting" @click="handleAiSuggest">AI 建议</el-button>
+                <el-button v-if="canRunAi" :loading="dupChecking" @click="handleDuplicate">查重</el-button>
+              </div>
+              <!-- AI 建议结果：仅供参考，不自动写入表单，用户点「采纳」才生效 -->
+              <el-alert v-if="aiSuggestResult" type="info" :closable="true" class="ai-result-box"
+                @close="aiSuggestResult = null">
+                <template #title>
+                  AI 建议：
+                  <el-tag size="small" type="warning">{{ aiSuggestResult.typeName }}</el-tag>
+                  <el-tag size="small" type="danger" style="margin-left: 4px">{{ aiSuggestResult.priorityLabel }}</el-tag>
+                  <span class="ai-reason">{{ aiSuggestResult.reason }}</span>
+                  <el-button link type="primary" size="small" style="margin-left: 8px"
+                    :disabled="!aiSuggestResult.typeId" @click="adoptType">采纳类型</el-button>
+                  <el-button link type="primary" size="small" @click="adoptPriority">采纳优先级</el-button>
+                </template>
+              </el-alert>
+              <!-- 疑似重复提示：列出既有编号与相似度分数，不阻塞保存 -->
+              <el-alert v-if="dupResult" type="warning" :closable="true" class="ai-result-box"
+                @close="dupResult = null">
+                <template #title>
+                  <span v-if="!dupResult.length">未发现同项目内的疑似重复 Issue，可放心保存</span>
+                  <span v-else>发现 {{ dupResult.length }} 个疑似重复（可继续保存，或到详情页关联「重复」）</span>
+                </template>
+                <div v-for="d in dupResult" :key="d.issueId" class="dup-item">
+                  <el-tag size="small" type="danger">{{ d.issueNo }}</el-tag>
+                  <span>{{ d.title }}</span>
+                  <span class="dup-score">相似度 {{ (d.score * 100).toFixed(0) }}%</span>
+                  <span class="dup-reason">{{ d.reason }}</span>
+                </div>
+              </el-alert>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -158,6 +226,20 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
+            <el-form-item label="修复版本">
+              <el-select v-model="form.fixVersionIdList" placeholder="可多选（归档版本不可选）" multiple clearable style="width: 100%">
+                <el-option v-for="v in options.versions" :key="v.versionId" :label="v.name" :value="v.versionId" :disabled="v.status !== 'UNRELEASED'" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="影响版本">
+              <el-select v-model="form.affectedVersionIdList" placeholder="可多选" multiple clearable style="width: 100%">
+                <el-option v-for="v in options.versions" :key="v.versionId" :label="v.name" :value="v.versionId" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
             <el-form-item label="开始日期">
               <el-date-picker v-model="form.startDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
             </el-form-item>
@@ -185,28 +267,81 @@
         <el-button type="primary" :loading="submitting" @click="submitForm">确 定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 单个转迁（按当前状态查可用转迁、补填必填字段后提交） -->
+    <TransitionDialog v-model="transitionOpen" :issue="transitionIssue" @done="onTransitionDone" />
+
+    <!-- 批量转迁 -->
+    <el-dialog v-model="bulkOpen" title="批量转迁" width="480px" append-to-body destroy-on-close>
+      <el-alert
+        type="info"
+        :closable="false"
+        show-icon
+        title="按转迁规则逐个校验（角色/条件/必填），任一失败整体回滚；成功后每人仅一条聚合通知。"
+        style="margin-bottom: 12px"
+      />
+      <el-form label-width="90px">
+        <el-form-item label="选中">
+          <span>{{ selectedIssues.length }} 个 Issue</span>
+        </el-form-item>
+        <el-form-item label="目标状态">
+          <el-select v-model="bulkToStatusId" placeholder="选择目标状态" style="width: 100%">
+            <el-option v-for="s in options.statuses" :key="s.statusId" :label="s.name" :value="s.statusId" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="bulkOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="bulkSubmitting" :disabled="!bulkToStatusId" @click="submitBulk">批量转迁</el-button>
+      </template>
+    </el-dialog>
+
+    <el-dialog v-model="saveOpen" title="保存当前查询" width="520px" append-to-body destroy-on-close>
+      <el-form label-width="90px">
+        <el-form-item label="JQL">
+          <el-input :model-value="queryParams.jql" type="textarea" :rows="2" disabled />
+        </el-form-item>
+        <el-form-item label="名称">
+          <el-input v-model="saveForm.name" placeholder="如 我的待办" maxlength="100" show-word-limit />
+        </el-form-item>
+        <el-form-item label="共享">
+          <el-switch v-model="saveForm.shared" active-text="共享（全部可见）" inactive-text="个人（仅自己）" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="saveOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="saveSubmitting" @click="submitSaveFilter">保 存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Edit, Delete } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, Edit, Delete, CollectionTag, Position, Download } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { useRoute } from 'vue-router'
-import { listIssues, addIssue, editIssue, delIssue, issueStat, issueOptions, getIssue, fieldForm } from '@/api/jira'
+import {
+  listIssues, addIssue, editIssue, delIssue, issueStat, issueOptions, getIssue, fieldForm,
+  searchIssues, quickSearchIssues, listFilters, addFilter, delFilter, bulkTransition, exportIssues,
+  aiSuggest, aiDuplicate
+} from '@/api/jira'
 import { allProjects, projectMembers } from '@/api/jira'
 import CustomFieldItems from '@/views/jira/issue/components/CustomFieldItems.vue'
+import TransitionDialog from '@/views/jira/issue/components/TransitionDialog.vue'
 import router from '@/router'
+import { useUserStore } from '@/stores/modules/user'
 
 const route = useRoute()
+const userStore = useUserStore()
 const loading = ref(false)
 const submitting = ref(false)
 const rows = ref([])
 const total = ref(0)
 const stat = ref({})
 const projects = ref([])
-const options = reactive({ types: [], statuses: [], labels: [], epics: [], components: [] })
+const options = reactive({ types: [], statuses: [], labels: [], epics: [], components: [], versions: [] })
 const memberOptions = ref([])
 const open = ref(false)
 const title = ref('')
@@ -227,8 +362,240 @@ const queryParams = reactive({
   title: '',
   issueTypeId: undefined,
   statusId: undefined,
-  priority: ''
+  priority: '',
+  jql: ''
 })
+
+// ==================== JQL 搜索 / 筛选器 / 快速搜索 ====================
+
+const quickKeyword = ref('')
+const filters = ref([])
+const selectedFilterId = ref(undefined)
+const saveOpen = ref(false)
+const saveSubmitting = ref(false)
+const saveForm = reactive({ name: '', shared: false })
+
+/** 按钮权限：超管角色或拥有指定权限字符 */
+function hasPerm(perms) {
+  return userStore.permissions?.includes(perms) || userStore.roles?.includes('admin')
+}
+const canAddIssue = computed(() => hasPerm('jira:issue:add'))
+const canSaveFilter = computed(() => hasPerm('jira:filter:add'))
+const canRemoveFilter = computed(() => hasPerm('jira:filter:remove'))
+const canEditIssue = computed(() => hasPerm('jira:issue:edit'))
+const canRemoveIssue = computed(() => hasPerm('jira:issue:remove'))
+const canExportIssue = computed(() => hasPerm('jira:issue:export'))
+const canRunAi = computed(() => hasPerm('jira:ai:run'))
+
+/* ------------------------- AI 建议 / 查重（任务组 11） ------------------------- */
+
+const aiSuggesting = ref(false)
+const aiSuggestResult = ref(null)
+const dupChecking = ref(false)
+const dupResult = ref(null)
+
+/** AI 建议：返回类型+优先级+理由，仅展示，用户点「采纳」才写入表单 */
+function handleAiSuggest() {
+  if (!form.value.title || !form.value.title.trim()) {
+    ElMessage.warning('请先填写标题')
+    return
+  }
+  aiSuggesting.value = true
+  aiSuggestResult.value = null
+  aiSuggest({ projectId: form.value.projectId, title: form.value.title, description: form.value.description })
+    .then((res) => {
+      aiSuggestResult.value = res
+    })
+    .finally(() => {
+      aiSuggesting.value = false
+    })
+}
+
+function adoptType() {
+  if (aiSuggestResult.value?.typeId) {
+    form.value.issueTypeId = aiSuggestResult.value.typeId
+    ElMessage.success('已采纳建议类型（可在保存前继续调整）')
+  }
+}
+
+function adoptPriority() {
+  if (aiSuggestResult.value?.priorityValue) {
+    form.value.priority = aiSuggestResult.value.priorityValue
+    ElMessage.success('已采纳建议优先级（可在保存前继续调整）')
+  }
+}
+
+/** 查重：同项目疑似重复（编号+相似度+理由），不阻塞保存 */
+function handleDuplicate() {
+  if (!form.value.title || !form.value.title.trim()) {
+    ElMessage.warning('请先填写标题')
+    return
+  }
+  dupChecking.value = true
+  dupResult.value = null
+  aiDuplicate({
+    projectId: form.value.projectId,
+    title: form.value.title,
+    description: form.value.description,
+    excludeIssueId: form.value.issueId
+  })
+    .then((res) => {
+      dupResult.value = res || []
+    })
+    .finally(() => {
+      dupChecking.value = false
+    })
+}
+
+/* ------------------------------- 导出 CSV ------------------------------- */
+
+const exporting = ref(false)
+
+/** 导出与当前查询一致：筛选参数与 JQL 一并提交（后端与列表同一查询链路） */
+function handleExport() {
+  exporting.value = true
+  const params = {}
+  Object.keys(queryParams).forEach((k) => {
+    if (k === 'pageNum' || k === 'pageSize') return
+    if (queryParams[k] !== undefined && queryParams[k] !== '') params[k] = queryParams[k]
+  })
+  exportIssues(params)
+    .then((res) => {
+      const blob = res?.data instanceof Blob ? res.data : new Blob([res])
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = `jira-issues-${dayjs().format('YYYYMMDD-HHmmss')}.csv`
+      a.click()
+      URL.revokeObjectURL(url)
+      ElMessage.success('导出成功（UTF-8 with BOM，Excel 可直接打开）')
+    })
+    .finally(() => {
+      exporting.value = false
+    })
+}
+
+/* ------------------------------ 转迁 / 批量转迁 ------------------------------ */
+
+const transitionOpen = ref(false)
+const transitionIssue = ref(null)
+const selectedIssues = ref([])
+const bulkOpen = ref(false)
+const bulkSubmitting = ref(false)
+const bulkToStatusId = ref(undefined)
+
+function openTransition(row) {
+  transitionIssue.value = row
+  transitionOpen.value = true
+}
+
+function onTransitionDone() {
+  fetchList()
+  fetchStat()
+}
+
+function onSelectionChange(rows) {
+  selectedIssues.value = rows || []
+}
+
+function openBulkTransition() {
+  if (!selectedIssues.value.length) {
+    ElMessage.warning('请先勾选要转迁的 Issue')
+    return
+  }
+  bulkToStatusId.value = undefined
+  bulkOpen.value = true
+}
+
+function submitBulk() {
+  if (!bulkToStatusId.value || !selectedIssues.value.length) return
+  bulkSubmitting.value = true
+  bulkTransition(selectedIssues.value.map((r) => r.issueId), bulkToStatusId.value)
+    .then((res) => {
+      ElMessage.success(`批量转迁成功：${res ?? selectedIssues.value.length} 个 Issue`)
+      bulkOpen.value = false
+      fetchList()
+      fetchStat()
+    })
+    .finally(() => { bulkSubmitting.value = false })
+}
+
+function filterLabel(f) {
+  return f.shared ? `${f.name}（共享）` : f.name
+}
+
+function fetchFilters() {
+  listFilters()
+    .then((res) => {
+      filters.value = res || []
+    })
+    .catch(() => { /* 列表页无筛选器也可用 */ })
+}
+
+function onFilterChange(filterId) {
+  if (!filterId) return
+  const filter = filters.value.find((f) => f.filterId === filterId)
+  if (filter?.jql) {
+    queryParams.jql = filter.jql
+    quickKeyword.value = ''
+    handleQuery()
+  }
+}
+
+function openSaveDialog() {
+  if (!queryParams.jql) {
+    ElMessage.warning('请先输入 JQL 查询条件')
+    return
+  }
+  saveForm.name = ''
+  saveForm.shared = false
+  saveOpen.value = true
+}
+
+function submitSaveFilter() {
+  if (!saveForm.name.trim()) {
+    ElMessage.warning('筛选器名称不能为空')
+    return
+  }
+  saveSubmitting.value = true
+  addFilter({ name: saveForm.name.trim(), jql: queryParams.jql.trim(), shared: saveForm.shared ? 1 : 0 })
+    .then((res) => {
+      ElMessage.success('保存成功')
+      saveOpen.value = false
+      fetchFilters()
+      selectedFilterId.value = res?.filterId
+    })
+    .finally(() => {
+      saveSubmitting.value = false
+    })
+}
+
+function handleDeleteFilter() {
+  const filter = filters.value.find((f) => f.filterId === selectedFilterId.value)
+  if (!filter) return
+  ElMessageBox.confirm(`确认删除筛选器「${filter.name}」？`, '警告', { type: 'warning' }).then(() => {
+    delFilter(filter.filterId).then(() => {
+      ElMessage.success('删除成功')
+      selectedFilterId.value = undefined
+      fetchFilters()
+    })
+  })
+}
+
+function handleQuickSearch() {
+  const kw = (quickKeyword.value || '').trim()
+  if (!kw) {
+    ElMessage.warning('请输入快速搜索关键字')
+    return
+  }
+  queryParams.pageNum = 1
+  fetchList()
+}
+
+function handleQuickClear() {
+  quickKeyword.value = ''
+  fetchList()
+}
 
 const defaultForm = () => ({
   issueId: undefined,
@@ -241,6 +608,8 @@ const defaultForm = () => ({
   epicId: undefined,
   componentId: undefined,
   labelIdList: [],
+  fixVersionIdList: [],
+  affectedVersionIdList: [],
   startDate: null,
   dueDate: null,
   estimateHours: undefined,
@@ -298,6 +667,7 @@ function fetchOptions(projectId) {
   options.labels = []
   options.epics = []
   options.components = []
+  options.versions = []
   memberOptions.value = []
   if (!projectId) return
   issueOptions(projectId)
@@ -307,6 +677,7 @@ function fetchOptions(projectId) {
       options.labels = res?.labels || []
       options.epics = res?.epics || []
       options.components = res?.components || []
+      options.versions = res?.versions || []
     })
     .catch(() => { /* 无权访问时静默，列表查询仍可用 */ })
   projectMembers(projectId)
@@ -317,7 +688,18 @@ function fetchOptions(projectId) {
 }
 function fetchList() {
   loading.value = true
-  listIssues(queryParams)
+  const kw = (quickKeyword.value || '').trim()
+  const jql = (queryParams.jql || '').trim()
+  let api
+  if (kw) {
+    // 快速搜索优先：编号精确 > 标题 > 标签相关度
+    api = quickSearchIssues({ pageNum: queryParams.pageNum, pageSize: queryParams.pageSize, keyword: kw })
+  } else if (jql) {
+    api = searchIssues({ pageNum: queryParams.pageNum, pageSize: queryParams.pageSize, jql })
+  } else {
+    api = listIssues(queryParams)
+  }
+  api
     .then((res) => {
       rows.value = res.rows || []
       total.value = res.total || 0
@@ -334,6 +716,7 @@ function fetchStat() {
 }
 function handleQuery() {
   queryParams.pageNum = 1
+  quickKeyword.value = ''
   fetchList()
 }
 function resetQuery() {
@@ -341,6 +724,9 @@ function resetQuery() {
   queryParams.issueTypeId = undefined
   queryParams.statusId = undefined
   queryParams.priority = ''
+  queryParams.jql = ''
+  quickKeyword.value = ''
+  selectedFilterId.value = undefined
   handleQuery()
 }
 function openDetail(row) {
@@ -354,12 +740,16 @@ function handleAdd() {
   customFields.value = []
   editExistingValues.value = []
   form.value = defaultForm()
+  aiSuggestResult.value = null
+  dupResult.value = null
   title.value = '新建 Issue'
   open.value = true
 }
 function handleEdit(row) {
   customFields.value = []
   editExistingValues.value = []
+  aiSuggestResult.value = null
+  dupResult.value = null
   form.value = {
     ...defaultForm(),
     issueId: row.issueId,
@@ -372,6 +762,8 @@ function handleEdit(row) {
     epicId: row.epicId,
     componentId: row.componentId,
     labelIdList: (row.labelIds || '').split(',').map((s) => s.trim()).filter(Boolean).map(Number),
+    fixVersionIdList: (row.fixVersionIds || '').split(',').map((s) => s.trim()).filter(Boolean).map(Number),
+    affectedVersionIdList: (row.affectedVersionIds || '').split(',').map((s) => s.trim()).filter(Boolean).map(Number),
     startDate: row.startDate,
     dueDate: row.dueDate,
     estimateHours: row.estimateHours,
@@ -450,9 +842,13 @@ function submitForm() {
     const data = {
       ...form.value,
       labelIds: (form.value.labelIdList || []).join(','),
+      fixVersionIds: (form.value.fixVersionIdList || []).join(','),
+      affectedVersionIds: (form.value.affectedVersionIdList || []).join(','),
       fieldValues: serializeFieldValues()
     }
     delete data.labelIdList
+    delete data.fixVersionIdList
+    delete data.affectedVersionIdList
     delete data.customValues
     const api = data.issueId ? editIssue(data) : addIssue(data)
     api
@@ -479,6 +875,7 @@ function handleDelete(row) {
 
 onMounted(() => {
   fetchProjects()
+  fetchFilters()
   if (queryParams.projectId) {
     fetchOptions(queryParams.projectId)
   }
@@ -486,3 +883,37 @@ onMounted(() => {
   fetchStat()
 })
 </script>
+
+<style scoped>
+.title-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.ai-result-box {
+  width: 100%;
+  margin-top: 8px;
+}
+.ai-reason {
+  margin-left: 8px;
+  color: #606266;
+}
+.dup-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  font-size: 13px;
+}
+.dup-score {
+  color: #e6a23c;
+  font-size: 12px;
+}
+.dup-reason {
+  color: #909399;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

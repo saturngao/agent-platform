@@ -20,7 +20,7 @@
       </el-form>
 
       <div class="table-toolbar">
-        <el-button type="primary" :icon="Plus" @click="handleAdd">新建项目</el-button>
+        <el-button v-if="canAddProject" type="primary" :icon="Plus" @click="handleAdd">新建项目</el-button>
         <el-button :icon="Refresh" @click="fetchList">刷新</el-button>
       </div>
 
@@ -46,10 +46,10 @@
           <template #default="{ row }">
             <el-button link type="primary" :icon="View" @click="openIssues(row)">Issue</el-button>
             <el-button link type="primary" :icon="User" @click="openMembers(row)">成员</el-button>
-            <el-button link type="primary" :icon="Edit" @click="handleEdit(row)">编辑</el-button>
-            <el-button v-if="row.status !== 'ARCHIVED'" link type="warning" :icon="Box" @click="handleArchive(row)">归档</el-button>
+            <el-button v-if="canEditProject" link type="primary" :icon="Edit" @click="handleEdit(row)">编辑</el-button>
+            <el-button v-if="canEditProject && row.status !== 'ARCHIVED'" link type="warning" :icon="Box" @click="handleArchive(row)">归档</el-button>
             <el-button v-else link type="success" :icon="RefreshRight" @click="handleUnarchive(row)">恢复</el-button>
-            <el-button link type="danger" :icon="Delete" @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="canRemoveProject" link type="danger" :icon="Delete" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
         <template #empty>
@@ -134,7 +134,7 @@
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, onMounted, computed } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, Edit, Delete, User, View, Box, RefreshRight } from '@element-plus/icons-vue'
 import {
@@ -143,6 +143,9 @@ import {
 } from '@/api/jira'
 import { summaryMembers } from '@/api/work'
 import router from '@/router'
+import { useUserStore } from '@/stores/modules/user'
+
+const userStore = useUserStore()
 
 const loading = ref(false)
 const submitting = ref(false)
@@ -172,6 +175,14 @@ const roleOptions = [
   { label: '普通成员', value: 'MEMBER' },
   { label: '访客(只读)', value: 'GUEST' }
 ]
+
+/** 按钮权限：超管角色或拥有指定权限字符 */
+function hasPerm(perms) {
+  return userStore.permissions?.includes(perms) || userStore.roles?.includes('admin')
+}
+const canAddProject = computed(() => hasPerm('jira:project:add'))
+const canEditProject = computed(() => hasPerm('jira:project:edit'))
+const canRemoveProject = computed(() => hasPerm('jira:project:remove'))
 
 const queryParams = reactive({ pageNum: 1, pageSize: 10, name: '', projectKey: '', status: '' })
 const defaultForm = () => ({
