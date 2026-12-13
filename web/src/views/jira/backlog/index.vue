@@ -31,6 +31,9 @@
               <el-button v-if="canEditSprint && s.status === 'PLANNED'" link type="success" @click="handleStart(s)">启动</el-button>
               <el-button v-if="canEditSprint && s.status !== 'CLOSED'" link type="warning" @click="openCloseSprint(s)">关闭</el-button>
               <el-button v-if="canEditSprint && s.status === 'PLANNED'" link type="danger" @click="handleDeleteSprint(s)">删除</el-button>
+              <!-- 已关闭 Sprint：生成/查看 AI 总结（spec Sprint 摘要） -->
+              <el-button v-if="canRunAi && s.status === 'CLOSED'" link type="primary"
+                @click="openSprintSummary(s)">{{ s.summaryMd ? '查看总结' : '生成总结' }}</el-button>
             </div>
           </div>
         </template>
@@ -157,6 +160,18 @@
         <el-button type="primary" :loading="closeDialog.submitting" @click="submitClose">关 闭</el-button>
       </template>
     </el-dialog>
+
+    <!-- Sprint AI 总结：markdown-it html:false 渲染（禁执行脚本），可重新生成 -->
+    <el-dialog v-model="summaryDialog.open" :title="`Sprint 总结 · ${summaryDialog.sprint?.name || ''}`" width="720px" append-to-body destroy-on-close>
+      <div v-if="summaryDialog.loading" v-loading="summaryDialog.loading" style="min-height: 160px" />
+      <div v-else-if="summaryDialog.markdown" class="md-content" v-html="renderedSummary"></div>
+      <div v-else class="empty-tip">尚未生成总结</div>
+      <template #footer>
+        <el-button @click="summaryDialog.open = false">关 闭</el-button>
+        <el-button v-if="canRunAi" type="primary" :loading="summaryDialog.loading"
+          @click="generateSummary(summaryDialog.sprint)">{{ summaryDialog.markdown ? '重新生成' : '生成总结' }}</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -165,11 +180,12 @@ import { ref, reactive, computed, onMounted } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Refresh, Plus } from '@element-plus/icons-vue'
 import { useRoute } from 'vue-router'
+import MarkdownIt from 'markdown-it'
 import router from '@/router'
 import { useUserStore } from '@/stores/modules/user'
 import {
   allProjects, listSprints, addSprint, editSprint, delSprint, startSprint, closeSprint,
-  planSprint, listBacklog, backlogRank, listIssues
+  planSprint, listBacklog, backlogRank, listIssues, aiSprintSummary
 } from '@/api/jira'
 
 const route = useRoute()
@@ -190,6 +206,38 @@ function hasPerm(perms) {
   return userStore.permissions?.includes(perms) || userStore.roles?.includes('admin')
 }
 const canEditSprint = computed(() => hasPerm('jira:sprint:edit'))
+const canRunAi = computed(() => hasPerm('jira:ai:run'))
+
+/** AI 总结渲染：html 关闭，含 <script> 的模型输出不会执行（11.5 安全边界） */
+const md = new MarkdownIt({ html: false, linkify: true, breaks: true })
+
+/* ------------------------- Sprint AI 总结（任务组 11.4） ------------------------- */
+
+const summaryDialog = reactive({ open: false, loading: false, sprint: null, markdown: '' })
+const renderedSummary = computed(() =>
+  summaryDialog.markdown ? md.render(summaryDialog.markdown) : '')
+
+function openSprintSummary(s) {
+  summaryDialog.sprint = s
+  summaryDialog.markdown = s.summaryMd || ''
+  summaryDialog.open = true
+}
+
+/** 生成/重新生成：后端聚合本期完成/遗留/转迁/工时并保存到 summary_md */
+function generateSummary(s) {
+  if (!s) return
+  summaryDialog.loading = true
+  aiSprintSummary(s.sprintId)
+    .then((res) => {
+      summaryDialog.markdown = res?.summaryMd || ''
+      // 刷新列表（按钮文案在「生成总结/查看总结」间切换）
+      ElMessage.success('Sprint 总结已生成')
+      fetchSprints()
+    })
+    .finally(() => {
+      summaryDialog.loading = false
+    })
+}
 
 function sprintStatusLabel(status) {
   return { PLANNED: '未启动', ACTIVE: '进行中', CLOSED: '已关闭' }[status] || status
@@ -506,5 +554,40 @@ onMounted(() => {
   font-size: 12px;
   min-width: 70px;
   text-align: right;
+}
+</style>
+
+<style scoped>
+.md-content {
+  padding: 12px;
+  background: #fafafa;
+  border-radius: 4px;
+  min-height: 120px;
+  line-height: 1.7;
+  max-height: 480px;
+  overflow: auto;
+}
+.md-content :deep(pre) {
+  background: #282c34;
+  color: #abb2bf;
+  padding: 12px;
+  border-radius: 4px;
+  overflow: auto;
+}
+.md-content :deep(code) {
+  font-family: Consolas, Monaco, monospace;
+  font-size: 13px;
+}
+.md-content :deep(p code) {
+  background: #eef1f6;
+  color: #c7254e;
+  padding: 2px 4px;
+  border-radius: 3px;
+}
+.empty-tip {
+  color: #909399;
+  font-size: 13px;
+  padding: 16px 0;
+  text-align: center;
 }
 </style>

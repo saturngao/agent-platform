@@ -10,6 +10,7 @@
         <div class="table-toolbar" style="margin-top: 4px">
           <el-button size="small" type="success" :icon="Position" @click="openTransition">转迁</el-button>
           <el-button size="small" :icon="Edit" @click="openEdit">编辑</el-button>
+          <el-button v-if="canRunAi" size="small" :loading="dupChecking" @click="handleDuplicate">查重</el-button>
           <el-button size="small" :type="watching ? 'warning' : 'primary'" plain @click="toggleWatch">
             {{ watching ? '已关注' : '关注' }}
           </el-button>
@@ -100,7 +101,12 @@
           <div v-else class="empty-tip">暂无变更历史</div>
 
           <el-divider style="margin: 16px 0" />
-          <h4 class="section-title">评论（{{ comments.length }}）</h4>
+          <div class="comment-title-row">
+            <h4 class="section-title">评论（{{ comments.length }}）</h4>
+            <!-- 评论超过 20 条时提供 AI 摘要入口（spec ai-assistance） -->
+            <el-button v-if="canRunAi && comments.length > 20" size="small" type="primary" plain
+              :loading="commentSummaryLoading" @click="openCommentSummary">AI 摘要</el-button>
+          </div>
           <div v-if="canAddComment" class="comment-input">
             <el-input
               v-model="newComment"
@@ -249,6 +255,32 @@
       </template>
     </el-dialog>
 
+    <!-- 评论 AI 摘要（超过 20 条；markdown-it html:false 渲染，禁执行脚本） -->
+    <el-dialog v-model="commentSummaryOpen" title="评论 AI 摘要" width="640px" append-to-body destroy-on-close>
+      <div v-if="commentSummaryLoading" v-loading="commentSummaryLoading" style="min-height: 120px" />
+      <div v-else class="md-content" v-html="renderedCommentSummary"></div>
+      <template #footer>
+        <el-button @click="commentSummaryOpen = false">关 闭</el-button>
+        <el-button v-if="canRunAi" type="primary" :loading="commentSummaryLoading" @click="openCommentSummary">重新生成</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 疑似重复（详情页「查重」：编号 + 相似度 + 理由） -->
+    <el-dialog v-model="dupOpen" title="疑似重复检测" width="640px" append-to-body destroy-on-close>
+      <el-alert v-if="!dupLoading && !dupResult.length" type="success" :closable="false" show-icon
+        title="未发现同项目内的疑似重复 Issue" style="margin-bottom: 12px" />
+      <div v-if="dupLoading" v-loading="dupLoading" style="min-height: 120px" />
+      <div v-for="d in dupResult" :key="d.issueId" class="dup-item">
+        <el-tag size="small" type="danger">{{ d.issueNo }}</el-tag>
+        <span class="dup-title">{{ d.title }}</span>
+        <span class="dup-score">相似度 {{ (d.score * 100).toFixed(0) }}%</span>
+        <div class="dup-reason">{{ d.reason }}</div>
+      </div>
+      <template #footer>
+        <el-button @click="dupOpen = false">关 闭</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="editOpen" :title="`编辑 ${issue?.issueNo || ''}`" width="680px" append-to-body destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
         <el-form-item label="标题" prop="title">
@@ -307,7 +339,8 @@ import {
   getIssue, editIssue, issueOptions, fieldForm, issueHistory,
   listComments, addComment, editComment, delComment,
   listAttachments, uploadAttachments, downloadAttachment, delAttachment,
-  issueWatchers, watchIssue, unwatchIssue
+  issueWatchers, watchIssue, unwatchIssue,
+  aiDuplicate, aiCommentSummary
 } from '@/api/jira'
 import {
   projectMembers, issueWorklogs, addWorklog, editWorklog, delWorklog,
@@ -380,6 +413,49 @@ const canRemoveAttachment = computed(() => hasPerm('jira:attachment:remove'))
 const canWorklogEdit = computed(() => hasPerm('jira:worklog:edit'))
 const canWorklogRemove = computed(() => hasPerm('jira:worklog:remove'))
 const canEditIssue = computed(() => hasPerm('jira:issue:edit'))
+const canRunAi = computed(() => hasPerm('jira:ai:run'))
+
+/* ------------------------- AI 辅助（任务组 11） ------------------------- */
+
+/** 评论摘要：超 20 条入口；markdown-it html:false 渲染（禁执行脚本） */
+const commentSummaryOpen = ref(false)
+const commentSummaryLoading = ref(false)
+const commentSummary = ref('')
+
+const renderedCommentSummary = computed(() => commentSummary.value ? md.render(commentSummary.value) : '')
+
+function openCommentSummary() {
+  const issueId = issue.value?.issueId
+  if (!issueId) return
+  commentSummaryLoading.value = true
+  commentSummaryOpen.value = true
+  aiCommentSummary(issueId)
+    .then((res) => {
+      commentSummary.value = res || ''
+    })
+    .finally(() => {
+      commentSummaryLoading.value = false
+    })
+}
+
+/** 查重：同项目疑似重复（编号 + 相似度 + 理由） */
+const dupOpen = ref(false)
+const dupLoading = ref(false)
+const dupResult = ref([])
+
+function handleDuplicate() {
+  const i = issue.value
+  if (!i) return
+  dupLoading.value = true
+  dupOpen.value = true
+  aiDuplicate({ projectId: i.projectId, title: i.title, description: i.description, excludeIssueId: i.issueId })
+    .then((res) => {
+      dupResult.value = res || []
+    })
+    .finally(() => {
+      dupLoading.value = false
+    })
+}
 
 function isOwnComment(c) {
   const name = userStore.username
@@ -872,9 +948,35 @@ watch(
 .watcher-item:last-child {
   border-bottom: none;
 }
+.comment-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
 .comment-input-actions {
   margin-top: 8px;
   text-align: right;
+}
+.dup-item {
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+  padding: 8px 12px;
+  margin-bottom: 8px;
+  font-size: 13px;
+}
+.dup-title {
+  margin-left: 4px;
+  font-weight: 600;
+}
+.dup-score {
+  color: #e6a23c;
+  font-size: 12px;
+  margin-left: 12px;
+}
+.dup-reason {
+  color: #909399;
+  font-size: 12px;
+  margin-top: 4px;
 }
 .comment-item {
   padding: 10px 12px;

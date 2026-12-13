@@ -163,7 +163,38 @@
           </el-col>
           <el-col :span="24">
             <el-form-item label="标题" prop="title">
-              <el-input v-model="form.title" placeholder="一句话描述，如 登录页 500 报错" />
+              <div class="title-row">
+                <el-input v-model="form.title" placeholder="一句话描述，如 登录页 500 报错" />
+                <el-button v-if="canRunAi" :loading="aiSuggesting" @click="handleAiSuggest">AI 建议</el-button>
+                <el-button v-if="canRunAi" :loading="dupChecking" @click="handleDuplicate">查重</el-button>
+              </div>
+              <!-- AI 建议结果：仅供参考，不自动写入表单，用户点「采纳」才生效 -->
+              <el-alert v-if="aiSuggestResult" type="info" :closable="true" class="ai-result-box"
+                @close="aiSuggestResult = null">
+                <template #title>
+                  AI 建议：
+                  <el-tag size="small" type="warning">{{ aiSuggestResult.typeName }}</el-tag>
+                  <el-tag size="small" type="danger" style="margin-left: 4px">{{ aiSuggestResult.priorityLabel }}</el-tag>
+                  <span class="ai-reason">{{ aiSuggestResult.reason }}</span>
+                  <el-button link type="primary" size="small" style="margin-left: 8px"
+                    :disabled="!aiSuggestResult.typeId" @click="adoptType">采纳类型</el-button>
+                  <el-button link type="primary" size="small" @click="adoptPriority">采纳优先级</el-button>
+                </template>
+              </el-alert>
+              <!-- 疑似重复提示：列出既有编号与相似度分数，不阻塞保存 -->
+              <el-alert v-if="dupResult" type="warning" :closable="true" class="ai-result-box"
+                @close="dupResult = null">
+                <template #title>
+                  <span v-if="!dupResult.length">未发现同项目内的疑似重复 Issue，可放心保存</span>
+                  <span v-else>发现 {{ dupResult.length }} 个疑似重复（可继续保存，或到详情页关联「重复」）</span>
+                </template>
+                <div v-for="d in dupResult" :key="d.issueId" class="dup-item">
+                  <el-tag size="small" type="danger">{{ d.issueNo }}</el-tag>
+                  <span>{{ d.title }}</span>
+                  <span class="dup-score">相似度 {{ (d.score * 100).toFixed(0) }}%</span>
+                  <span class="dup-reason">{{ d.reason }}</span>
+                </div>
+              </el-alert>
             </el-form-item>
           </el-col>
           <el-col :span="12">
@@ -293,7 +324,8 @@ import dayjs from 'dayjs'
 import { useRoute } from 'vue-router'
 import {
   listIssues, addIssue, editIssue, delIssue, issueStat, issueOptions, getIssue, fieldForm,
-  searchIssues, quickSearchIssues, listFilters, addFilter, delFilter, bulkTransition, exportIssues
+  searchIssues, quickSearchIssues, listFilters, addFilter, delFilter, bulkTransition, exportIssues,
+  aiSuggest, aiDuplicate
 } from '@/api/jira'
 import { allProjects, projectMembers } from '@/api/jira'
 import CustomFieldItems from '@/views/jira/issue/components/CustomFieldItems.vue'
@@ -352,6 +384,67 @@ const canRemoveFilter = computed(() => hasPerm('jira:filter:remove'))
 const canEditIssue = computed(() => hasPerm('jira:issue:edit'))
 const canRemoveIssue = computed(() => hasPerm('jira:issue:remove'))
 const canExportIssue = computed(() => hasPerm('jira:issue:export'))
+const canRunAi = computed(() => hasPerm('jira:ai:run'))
+
+/* ------------------------- AI 建议 / 查重（任务组 11） ------------------------- */
+
+const aiSuggesting = ref(false)
+const aiSuggestResult = ref(null)
+const dupChecking = ref(false)
+const dupResult = ref(null)
+
+/** AI 建议：返回类型+优先级+理由，仅展示，用户点「采纳」才写入表单 */
+function handleAiSuggest() {
+  if (!form.value.title || !form.value.title.trim()) {
+    ElMessage.warning('请先填写标题')
+    return
+  }
+  aiSuggesting.value = true
+  aiSuggestResult.value = null
+  aiSuggest({ projectId: form.value.projectId, title: form.value.title, description: form.value.description })
+    .then((res) => {
+      aiSuggestResult.value = res
+    })
+    .finally(() => {
+      aiSuggesting.value = false
+    })
+}
+
+function adoptType() {
+  if (aiSuggestResult.value?.typeId) {
+    form.value.issueTypeId = aiSuggestResult.value.typeId
+    ElMessage.success('已采纳建议类型（可在保存前继续调整）')
+  }
+}
+
+function adoptPriority() {
+  if (aiSuggestResult.value?.priorityValue) {
+    form.value.priority = aiSuggestResult.value.priorityValue
+    ElMessage.success('已采纳建议优先级（可在保存前继续调整）')
+  }
+}
+
+/** 查重：同项目疑似重复（编号+相似度+理由），不阻塞保存 */
+function handleDuplicate() {
+  if (!form.value.title || !form.value.title.trim()) {
+    ElMessage.warning('请先填写标题')
+    return
+  }
+  dupChecking.value = true
+  dupResult.value = null
+  aiDuplicate({
+    projectId: form.value.projectId,
+    title: form.value.title,
+    description: form.value.description,
+    excludeIssueId: form.value.issueId
+  })
+    .then((res) => {
+      dupResult.value = res || []
+    })
+    .finally(() => {
+      dupChecking.value = false
+    })
+}
 
 /* ------------------------------- 导出 CSV ------------------------------- */
 
@@ -646,12 +739,16 @@ function handleAdd() {
   customFields.value = []
   editExistingValues.value = []
   form.value = defaultForm()
+  aiSuggestResult.value = null
+  dupResult.value = null
   title.value = '新建 Issue'
   open.value = true
 }
 function handleEdit(row) {
   customFields.value = []
   editExistingValues.value = []
+  aiSuggestResult.value = null
+  dupResult.value = null
   form.value = {
     ...defaultForm(),
     issueId: row.issueId,
@@ -785,3 +882,37 @@ onMounted(() => {
   fetchStat()
 })
 </script>
+
+<style scoped>
+.title-row {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+}
+.ai-result-box {
+  width: 100%;
+  margin-top: 8px;
+}
+.ai-reason {
+  margin-left: 8px;
+  color: #606266;
+}
+.dup-item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 0;
+  font-size: 13px;
+}
+.dup-score {
+  color: #e6a23c;
+  font-size: 12px;
+}
+.dup-reason {
+  color: #909399;
+  font-size: 12px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+</style>

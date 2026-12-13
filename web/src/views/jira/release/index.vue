@@ -135,6 +135,9 @@
       <template #footer>
         <el-button v-if="canEdit && notesDialog.version?.status !== 'RELEASED'" :loading="notesDialog.generating"
           @click="handleGenerateNotes">生成草稿</el-button>
+        <!-- AI 润色：以草稿与 Issue 汇总为输入，替换编辑器文本（可继续手工修改后保存） -->
+        <el-button v-if="canRunAi && notesDialog.version?.status !== 'RELEASED'" :loading="notesDialog.polishing"
+          @click="handlePolishNotes">AI 润色</el-button>
         <el-button @click="notesDialog.open = false">关 闭</el-button>
         <el-button v-if="canEdit && notesDialog.version?.status !== 'RELEASED'" type="primary"
           :loading="notesDialog.submitting" @click="submitNotes">保 存</el-button>
@@ -151,7 +154,7 @@ import { useRoute } from 'vue-router'
 import { useUserStore } from '@/stores/modules/user'
 import {
   allProjects, listVersions, getVersion, addVersion, editVersion, delVersion,
-  releaseVersion, archiveVersion, saveVersionNotes, generateVersionNotes
+  releaseVersion, archiveVersion, saveVersionNotes, generateVersionNotes, aiPolishNotes
 } from '@/api/jira'
 
 const route = useRoute()
@@ -169,6 +172,7 @@ function hasPerm(perms) {
 const canAdd = computed(() => hasPerm('jira:release:add'))
 const canEdit = computed(() => hasPerm('jira:release:edit'))
 const canRemove = computed(() => hasPerm('jira:release:remove'))
+const canRunAi = computed(() => hasPerm('jira:ai:run'))
 
 function statusLabel(status) {
   return { UNRELEASED: '未发布', RELEASED: '已发布', ARCHIVED: '已归档' }[status] || status
@@ -333,7 +337,7 @@ function openDetail(row) {
 
 // ==================== 发布说明 ====================
 
-const notesDialog = reactive({ open: false, version: null, notes: '', submitting: false, generating: false })
+const notesDialog = reactive({ open: false, version: null, notes: '', submitting: false, generating: false, polishing: false })
 
 function openNotes(row) {
   notesDialog.version = row
@@ -346,6 +350,19 @@ function openNotes(row) {
       notesDialog.notes = res?.notesMd || ''
     })
     .catch(() => { /* 列表值兜底 */ })
+}
+
+/** AI 润色：仅替换编辑器文本（覆盖草稿），保存仍由用户显式触发（spec：仅覆盖草稿文本，不动 Issue 数据） */
+function handlePolishNotes() {
+  notesDialog.polishing = true
+  aiPolishNotes(notesDialog.version.versionId)
+    .then((res) => {
+      notesDialog.notes = res || ''
+      ElMessage.success('已润色（可继续手工修改后保存）')
+    })
+    .finally(() => {
+      notesDialog.polishing = false
+    })
 }
 
 function handleGenerateNotes() {

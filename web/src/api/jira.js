@@ -632,3 +632,36 @@ export function importIssues(projectId, file) {
     timeout: 300000
   })
 }
+
+/* ------------------------- AI 辅助（任务组 11） ------------------------- */
+//   全部入口需 jira:ai:run；无可用模型时返回友好业务错误（不 500）
+//   建议 / AI 建议      POST /jira/ai/suggest           body {projectId, title, description}
+//   查重                POST /jira/ai/duplicate         body {projectId, title, description, excludeIssueId}
+//   Sprint 总结         POST /jira/ai/sprint-summary/{sprintId}（保存 summary_md，可重新生成）
+//   发布说明润色        POST /jira/ai/notes-polish/{versionId}（仅返回文本，用户确认后保存）
+//   评论摘要            POST /jira/ai/comment-summary/{issueId}（评论超 20 条，即时生成）
+
+// POST /jira/ai/suggest -> {typeName, typeId, priorityLabel, priorityValue, reason}（不自动写入表单）
+export function aiSuggest(data) {
+  return http.post('/jira/ai/suggest', data)
+}
+
+// POST /jira/ai/duplicate -> [{issueId, issueNo, title, score, reason}]（Top N，不阻塞保存）
+export function aiDuplicate(data) {
+  return http.post('/jira/ai/duplicate', data)
+}
+
+// POST /jira/ai/sprint-summary/{sprintId} -> Sprint（含 summaryMd）
+export function aiSprintSummary(sprintId) {
+  return http.post(`/jira/ai/sprint-summary/${sprintId}`)
+}
+
+// POST /jira/ai/notes-polish/{versionId} -> String（润色后的 Markdown 文本）
+export function aiPolishNotes(versionId) {
+  return http.post(`/jira/ai/notes-polish/${versionId}`)
+}
+
+// POST /jira/ai/comment-summary/{issueId} -> String（摘要 Markdown，不落库）
+export function aiCommentSummary(issueId) {
+  return http.post(`/jira/ai/comment-summary/${issueId}`)
+}
