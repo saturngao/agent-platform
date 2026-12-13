@@ -67,4 +67,40 @@ public final class JiraValidators {
             throw new BusinessException("Issue 标题长度不能超过 " + TITLE_MAX + " 字");
         }
     }
+
+    /** 工时字段上限（DECIMAL(6,1)） */
+    private static final java.math.BigDecimal HOURS_MAX = new java.math.BigDecimal("99999.9");
+
+    /**
+     * 预估工时校验：≥0、0.5 步进、DECIMAL(6,1)（可空=未填写）
+     */
+    public static void assertEstimateHours(java.math.BigDecimal hours) {
+        if (hours == null) {
+            return;
+        }
+        if (hours.signum() < 0) {
+            throw new BusinessException("预估工时不能为负数");
+        }
+        if (hours.scale() > 1 || hours.compareTo(HOURS_MAX) > 0) {
+            throw new BusinessException("预估工时最多 1 位小数且不超过 99999.9 小时");
+        }
+        if (hours.multiply(new java.math.BigDecimal("2")).stripTrailingZeros().scale() > 0) {
+            throw new BusinessException("预估工时仅支持 0.5 小时步进");
+        }
+    }
+
+    /**
+     * 登记耗时校验：>0、DECIMAL(6,1)
+     */
+    public static void assertSpentHours(java.math.BigDecimal hours) {
+        if (hours == null) {
+            throw new BusinessException("耗时不能为空");
+        }
+        if (hours.signum() <= 0) {
+            throw new BusinessException("耗时必须大于 0");
+        }
+        if (hours.scale() > 1 || hours.compareTo(HOURS_MAX) > 0) {
+            throw new BusinessException("耗时最多 1 位小数且不超过 99999.9 小时");
+        }
+    }
 }
