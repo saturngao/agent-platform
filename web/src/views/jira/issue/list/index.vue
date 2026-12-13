@@ -34,15 +34,43 @@
             <el-option v-for="p in priorityOptions" :key="p.value" :label="p.label" :value="p.value" />
           </el-select>
         </el-form-item>
+        <el-form-item label="筛选器">
+          <el-select v-model="selectedFilterId" placeholder="选择已保存筛选器" clearable filterable style="width: 220px" @change="onFilterChange">
+            <el-option v-for="f in filters" :key="f.filterId" :label="filterLabel(f)" :value="f.filterId" />
+          </el-select>
+          <el-button v-if="selectedFilterId && canRemoveFilter" link type="danger" :icon="Delete" style="margin-left: 8px" @click="handleDeleteFilter">删除</el-button>
+        </el-form-item>
+        <el-form-item label="JQL">
+          <el-input
+            v-model="queryParams.jql"
+            placeholder="如 project = NRM AND status in (待办, 进行中) ORDER BY priority DESC"
+            clearable
+            style="width: 360px"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
         <el-form-item>
           <el-button type="primary" :icon="Search" @click="handleQuery">搜索</el-button>
           <el-button :icon="Refresh" @click="resetQuery">重置</el-button>
+          <el-button v-if="canSaveFilter" :icon="CollectionTag" :disabled="!queryParams.jql" @click="openSaveDialog">保存当前查询</el-button>
         </el-form-item>
       </el-form>
 
       <div class="table-toolbar">
         <el-button type="primary" :icon="Plus" :disabled="!queryParams.projectId" @click="handleAdd">新建 Issue</el-button>
         <el-button :icon="Refresh" @click="fetchList">刷新</el-button>
+        <el-input
+          v-model="quickKeyword"
+          placeholder="快速搜索：编号 / 标题 / 标签，如 NRM-12"
+          clearable
+          style="width: 300px; margin-left: 8px"
+          @keyup.enter="handleQuickSearch"
+          @clear="handleQuickClear"
+        >
+          <template #append>
+            <el-button :icon="Search" @click="handleQuickSearch" />
+          </template>
+        </el-input>
       </div>
 
       <el-table v-loading="loading" :data="rows" border>
@@ -185,21 +213,44 @@
         <el-button type="primary" :loading="submitting" @click="submitForm">确 定</el-button>
       </template>
     </el-dialog>
+
+    <el-dialog v-model="saveOpen" title="保存当前查询" width="520px" append-to-body destroy-on-close>
+      <el-form label-width="90px">
+        <el-form-item label="JQL">
+          <el-input :model-value="queryParams.jql" type="textarea" :rows="2" disabled />
+        </el-form-item>
+        <el-form-item label="名称">
+          <el-input v-model="saveForm.name" placeholder="如 我的待办" maxlength="100" show-word-limit />
+        </el-form-item>
+        <el-form-item label="共享">
+          <el-switch v-model="saveForm.shared" active-text="共享（全部可见）" inactive-text="个人（仅自己）" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="saveOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="saveSubmitting" @click="submitSaveFilter">保 存</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Edit, Delete } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, Edit, Delete, CollectionTag } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { useRoute } from 'vue-router'
-import { listIssues, addIssue, editIssue, delIssue, issueStat, issueOptions, getIssue, fieldForm } from '@/api/jira'
+import {
+  listIssues, addIssue, editIssue, delIssue, issueStat, issueOptions, getIssue, fieldForm,
+  searchIssues, quickSearchIssues, listFilters, addFilter, delFilter
+} from '@/api/jira'
 import { allProjects, projectMembers } from '@/api/jira'
 import CustomFieldItems from '@/views/jira/issue/components/CustomFieldItems.vue'
 import router from '@/router'
+import { useUserStore } from '@/stores/modules/user'
 
 const route = useRoute()
+const userStore = useUserStore()
 const loading = ref(false)
 const submitting = ref(false)
 const rows = ref([])
@@ -227,8 +278,102 @@ const queryParams = reactive({
   title: '',
   issueTypeId: undefined,
   statusId: undefined,
-  priority: ''
+  priority: '',
+  jql: ''
 })
+
+// ==================== JQL 搜索 / 筛选器 / 快速搜索 ====================
+
+const quickKeyword = ref('')
+const filters = ref([])
+const selectedFilterId = ref(undefined)
+const saveOpen = ref(false)
+const saveSubmitting = ref(false)
+const saveForm = reactive({ name: '', shared: false })
+
+/** 按钮权限：超管角色或拥有指定权限字符 */
+function hasPerm(perms) {
+  return userStore.permissions?.includes(perms) || userStore.roles?.includes('admin')
+}
+const canSaveFilter = computed(() => hasPerm('jira:filter:add'))
+const canRemoveFilter = computed(() => hasPerm('jira:filter:remove'))
+
+function filterLabel(f) {
+  return f.shared ? `${f.name}（共享）` : f.name
+}
+
+function fetchFilters() {
+  listFilters()
+    .then((res) => {
+      filters.value = res || []
+    })
+    .catch(() => { /* 列表页无筛选器也可用 */ })
+}
+
+function onFilterChange(filterId) {
+  if (!filterId) return
+  const filter = filters.value.find((f) => f.filterId === filterId)
+  if (filter?.jql) {
+    queryParams.jql = filter.jql
+    quickKeyword.value = ''
+    handleQuery()
+  }
+}
+
+function openSaveDialog() {
+  if (!queryParams.jql) {
+    ElMessage.warning('请先输入 JQL 查询条件')
+    return
+  }
+  saveForm.name = ''
+  saveForm.shared = false
+  saveOpen.value = true
+}
+
+function submitSaveFilter() {
+  if (!saveForm.name.trim()) {
+    ElMessage.warning('筛选器名称不能为空')
+    return
+  }
+  saveSubmitting.value = true
+  addFilter({ name: saveForm.name.trim(), jql: queryParams.jql.trim(), shared: saveForm.shared ? 1 : 0 })
+    .then((res) => {
+      ElMessage.success('保存成功')
+      saveOpen.value = false
+      fetchFilters()
+      selectedFilterId.value = res?.filterId
+    })
+    .finally(() => {
+      saveSubmitting.value = false
+    })
+}
+
+function handleDeleteFilter() {
+  const filter = filters.value.find((f) => f.filterId === selectedFilterId.value)
+  if (!filter) return
+  ElMessageBox.confirm(`确认删除筛选器「${filter.name}」？`, '警告', { type: 'warning' }).then(() => {
+    delFilter(filter.filterId).then(() => {
+      ElMessage.success('删除成功')
+      selectedFilterId.value = undefined
+      fetchFilters()
+    })
+  })
+}
+
+function handleQuickSearch() {
+  const kw = (quickKeyword.value || '').trim()
+  if (!kw) {
+    ElMessage.warning('请输入快速搜索关键字')
+    return
+  }
+  queryParams.pageNum = 1
+  fetchList()
+}
+
+function handleQuickClear() {
+  quickKeyword.value = ''
+  fetchList()
+}
 
 const defaultForm = () => ({
   issueId: undefined,
@@ -317,7 +462,18 @@ function fetchOptions(projectId) {
 }
 function fetchList() {
   loading.value = true
-  listIssues(queryParams)
+  const kw = (quickKeyword.value || '').trim()
+  const jql = (queryParams.jql || '').trim()
+  let api
+  if (kw) {
+    // 快速搜索优先：编号精确 > 标题 > 标签相关度
+    api = quickSearchIssues({ pageNum: queryParams.pageNum, pageSize: queryParams.pageSize, keyword: kw })
+  } else if (jql) {
+    api = searchIssues({ pageNum: queryParams.pageNum, pageSize: queryParams.pageSize, jql })
+  } else {
+    api = listIssues(queryParams)
+  }
+  api
     .then((res) => {
       rows.value = res.rows || []
       total.value = res.total || 0
@@ -334,6 +490,7 @@ function fetchStat() {
 }
 function handleQuery() {
   queryParams.pageNum = 1
+  quickKeyword.value = ''
   fetchList()
 }
 function resetQuery() {
@@ -341,6 +498,9 @@ function resetQuery() {
   queryParams.issueTypeId = undefined
   queryParams.statusId = undefined
   queryParams.priority = ''
+  queryParams.jql = ''
+  quickKeyword.value = ''
+  selectedFilterId.value = undefined
   handleQuery()
 }
 function openDetail(row) {
@@ -479,6 +639,7 @@ function handleDelete(row) {
 
 onMounted(() => {
   fetchProjects()
+  fetchFilters()
   if (queryParams.projectId) {
     fetchOptions(queryParams.projectId)
   }

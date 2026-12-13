@@ -149,3 +149,37 @@ export function delFieldOption(optionId) {
 export function saveFieldBindings(data) {
   return http.put('/jira/field/binding', data)
 }
+
+/* ---------------------------- JQL 搜索与快速搜索 ---------------------------- */
+
+// GET /jira/search  query {jql, pageNum, pageSize}（page<=0 或 size<=0 全量）
+export function searchIssues(params) {
+  return http.get('/jira/search', params)
+}
+
+// GET /jira/search/quick  query {keyword, pageNum, pageSize}（编号精确 > 标题 > 标签）
+export function quickSearchIssues(params) {
+  return http.get('/jira/search/quick', params)
+}
+
+/* -------------------------------- 筛选器 -------------------------------- */
+
+// GET /jira/filter -> [{filterId,name,jql,shared,createBy}]（本人创建 + 全部共享）
+export function listFilters() {
+  return http.get('/jira/filter')
+}
+
+// POST /jira/filter  body {name, jql, shared}（需 jira:filter:add 权限）
+export function addFilter(data) {
+  return http.post('/jira/filter', data)
+}
+
+// PUT /jira/filter  body {filterId, name?, jql?, shared?}
+export function editFilter(data) {
+  return http.put('/jira/filter', data)
+}
+
+// DELETE /jira/filter/{ids}
+export function delFilter(ids) {
+  return http.del(`/jira/filter/${ids}`)
+}
