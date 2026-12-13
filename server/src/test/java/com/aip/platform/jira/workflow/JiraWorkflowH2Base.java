@@ -106,6 +106,7 @@ public abstract class JiraWorkflowH2Base {
                 JiraLabelMapper.class, JiraProjectMapper.class, JiraProjectMemberMapper.class,
                 JiraSprintMapper.class, JiraWatcherMapper.class, JiraTransitionMapper.class,
                 JiraChangeHistoryMapper.class, JiraAutomationRuleMapper.class,
+                com.aip.platform.jira.mapper.JiraVersionMapper.class,
                 JiraWebhookMapper.class, JiraWebhookLogMapper.class, JiraFieldMapper.class,
                 com.aip.platform.jira.mapper.JiraNotificationMapper.class,
                 WfDefinitionMapper.class, WfInstanceMapper.class, WfNodeRunMapper.class)) {
@@ -213,6 +214,12 @@ public abstract class JiraWorkflowH2Base {
                 + "name VARCHAR(100), field_type VARCHAR(20), description VARCHAR(500),"
                 + "enabled TINYINT, del_flag TINYINT, create_by VARCHAR(64), create_time DATETIME,"
                 + "update_by VARCHAR(64), update_time DATETIME, remark VARCHAR(500))");
+        st.execute("CREATE TABLE IF NOT EXISTS jira_version ("
+                + "version_id BIGINT AUTO_INCREMENT PRIMARY KEY, project_id BIGINT,"
+                + "name VARCHAR(100), release_date DATE, description VARCHAR(2000),"
+                + "status VARCHAR(20), released_at DATETIME, notes_md MEDIUMTEXT,"
+                + "del_flag TINYINT, create_by VARCHAR(64), create_time DATETIME,"
+                + "update_by VARCHAR(64), update_time DATETIME, remark VARCHAR(500))");
         // 工作流引擎三表（转迁触发工作流验证）
         st.execute("CREATE TABLE IF NOT EXISTS wf_definition ("
                 + "def_id BIGINT AUTO_INCREMENT PRIMARY KEY, def_code VARCHAR(64),"
@@ -243,7 +250,7 @@ public abstract class JiraWorkflowH2Base {
         try (Statement st = dataSource.getConnection().createStatement()) {
             for (String table : new String[]{"wf_node_run", "wf_instance", "wf_definition",
                     "jira_webhook_log", "jira_webhook", "jira_automation_rule", "jira_change_history",
-                    "jira_transition", "jira_watcher", "jira_issue", "jira_project_member",
+                    "jira_version", "jira_transition", "jira_watcher", "jira_issue", "jira_project_member",
                     "jira_field", "jira_notification", "sys_user", "jira_label", "jira_component",
                     "jira_epic", "jira_status", "jira_issue_type", "jira_project"}) {
                 st.execute("DELETE FROM " + table);
@@ -297,6 +304,7 @@ public abstract class JiraWorkflowH2Base {
                 session.getMapper(JiraComponentMapper.class),
                 session.getMapper(JiraLabelMapper.class),
                 session.getMapper(JiraSprintMapper.class),
+                session.getMapper(com.aip.platform.jira.mapper.JiraVersionMapper.class),
                 fieldService);
         JiraWebhookService webhookService = new JiraWebhookService(
                 session.getMapper(JiraWebhookMapper.class),
@@ -329,7 +337,8 @@ public abstract class JiraWorkflowH2Base {
                 projectService,
                 null,
                 objectMapper),
-                webhookService);
+                webhookService,
+                Mockito.mock(com.aip.platform.jira.service.IJiraVersionService.class));
         // ServiceImpl.baseMapper 为 Spring 注入字段，手动构造时反射补齐
         try {
             java.lang.reflect.Field bm = com.baomidou.mybatisplus.extension.service.impl.ServiceImpl.class

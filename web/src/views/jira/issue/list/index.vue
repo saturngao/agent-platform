@@ -194,6 +194,20 @@
             </el-form-item>
           </el-col>
           <el-col :span="12">
+            <el-form-item label="修复版本">
+              <el-select v-model="form.fixVersionIdList" placeholder="可多选（归档版本不可选）" multiple clearable style="width: 100%">
+                <el-option v-for="v in options.versions" :key="v.versionId" :label="v.name" :value="v.versionId" :disabled="v.status !== 'UNRELEASED'" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
+            <el-form-item label="影响版本">
+              <el-select v-model="form.affectedVersionIdList" placeholder="可多选" multiple clearable style="width: 100%">
+                <el-option v-for="v in options.versions" :key="v.versionId" :label="v.name" :value="v.versionId" />
+              </el-select>
+            </el-form-item>
+          </el-col>
+          <el-col :span="12">
             <el-form-item label="开始日期">
               <el-date-picker v-model="form.startDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
             </el-form-item>
@@ -294,7 +308,7 @@ const rows = ref([])
 const total = ref(0)
 const stat = ref({})
 const projects = ref([])
-const options = reactive({ types: [], statuses: [], labels: [], epics: [], components: [] })
+const options = reactive({ types: [], statuses: [], labels: [], epics: [], components: [], versions: [] })
 const memberOptions = ref([])
 const open = ref(false)
 const title = ref('')
@@ -470,6 +484,8 @@ const defaultForm = () => ({
   epicId: undefined,
   componentId: undefined,
   labelIdList: [],
+  fixVersionIdList: [],
+  affectedVersionIdList: [],
   startDate: null,
   dueDate: null,
   estimateHours: undefined,
@@ -527,6 +543,7 @@ function fetchOptions(projectId) {
   options.labels = []
   options.epics = []
   options.components = []
+  options.versions = []
   memberOptions.value = []
   if (!projectId) return
   issueOptions(projectId)
@@ -536,6 +553,7 @@ function fetchOptions(projectId) {
       options.labels = res?.labels || []
       options.epics = res?.epics || []
       options.components = res?.components || []
+      options.versions = res?.versions || []
     })
     .catch(() => { /* 无权访问时静默，列表查询仍可用 */ })
   projectMembers(projectId)
@@ -616,6 +634,8 @@ function handleEdit(row) {
     epicId: row.epicId,
     componentId: row.componentId,
     labelIdList: (row.labelIds || '').split(',').map((s) => s.trim()).filter(Boolean).map(Number),
+    fixVersionIdList: (row.fixVersionIds || '').split(',').map((s) => s.trim()).filter(Boolean).map(Number),
+    affectedVersionIdList: (row.affectedVersionIds || '').split(',').map((s) => s.trim()).filter(Boolean).map(Number),
     startDate: row.startDate,
     dueDate: row.dueDate,
     estimateHours: row.estimateHours,
@@ -694,9 +714,13 @@ function submitForm() {
     const data = {
       ...form.value,
       labelIds: (form.value.labelIdList || []).join(','),
+      fixVersionIds: (form.value.fixVersionIdList || []).join(','),
+      affectedVersionIds: (form.value.affectedVersionIdList || []).join(','),
       fieldValues: serializeFieldValues()
     }
     delete data.labelIdList
+    delete data.fixVersionIdList
+    delete data.affectedVersionIdList
     delete data.customValues
     const api = data.issueId ? editIssue(data) : addIssue(data)
     api

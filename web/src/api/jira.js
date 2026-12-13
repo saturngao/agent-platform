@@ -388,6 +388,61 @@ export function epicStat(projectId) {
   return http.get('/jira/epic/stat', { projectId })
 }
 
+/* ------------------------------ 版本与路线图 ------------------------------ */
+//   版本 /jira/version  GET 列表?projectId=&includeArchived= / GET /{versionId}（详情含统计）
+//                       POST / PUT / DELETE /{versionId}?confirmed=
+//   发布 PUT /jira/version/release/{versionId}  body {allowLeftover}
+//   归档 PUT /jira/version/archive/{versionId}
+//   说明 PUT /jira/version/notes  body {versionId, notesMd} / PUT /jira/version/notes/generate/{versionId}
+//   路线图 GET /jira/version/roadmap?projectId=&assigneeId=
+
+// GET /jira/version?projectId= -> [{versionId,name,releaseDate,description,status,releasedAt,issueCount,doneCount,openCount,affectedCount}]
+export function listVersions(projectId, includeArchived) {
+  return http.get('/jira/version', { projectId, includeArchived: includeArchived ? 1 : undefined })
+}
+
+// GET /jira/version/{versionId} -> 版本 + fixStat{total,TODO,DOING,DONE} + fixIssues:[...]
+export function getVersion(versionId) {
+  return http.get(`/jira/version/${versionId}`)
+}
+
+export function addVersion(data) {
+  return http.post('/jira/version', data)
+}
+
+export function editVersion(data) {
+  return http.put('/jira/version', data)
+}
+
+// DELETE /jira/version/{versionId}?confirmed=true（有关联时确认逻辑删除）
+export function delVersion(versionId, confirmed) {
+  return http.del(`/jira/version/${versionId}${confirmed ? '?confirmed=true' : ''}`)
+}
+
+// PUT /jira/version/release/{versionId}  body {allowLeftover}（未完成修复 Issue 须移出或允许遗留）
+export function releaseVersion(versionId, allowLeftover) {
+  return http.put(`/jira/version/release/${versionId}`, { allowLeftover })
+}
+
+export function archiveVersion(versionId) {
+  return http.put(`/jira/version/archive/${versionId}`)
+}
+
+// PUT /jira/version/notes  body {versionId, notesMd}（发布后只读快照不可改）
+export function saveVersionNotes(versionId, notesMd) {
+  return http.put('/jira/version/notes', { versionId, notesMd })
+}
+
+// PUT /jira/version/notes/generate/{versionId} -> 按类型分组的草稿（含编号与标题）
+export function generateVersionNotes(versionId) {
+  return http.put(`/jira/version/notes/generate/${versionId}`)
+}
+
+// GET /jira/version/roadmap?projectId=&assigneeId= -> {versions, epics, issues:[{...,startDate,dueDate,overdue}], today}
+export function versionRoadmap(projectId, assigneeId) {
+  return http.get('/jira/version/roadmap', { projectId, assigneeId })
+}
+
 /* ------------------------- 状态流转与自动化（任务组 7） ------------------------- */
 //   转迁规则 /jira/transition    GET 列表?projectId= / GET available?issueId= / POST / PUT / DELETE /{ids}
 //   转迁执行   /jira/issue/transition  PUT（补填必填字段）/ PUT /jira/issue/transition/bulk

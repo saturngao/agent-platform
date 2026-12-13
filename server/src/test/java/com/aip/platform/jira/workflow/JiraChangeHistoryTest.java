@@ -34,6 +34,7 @@ class JiraChangeHistoryTest extends JiraWorkflowH2Base {
                 session.getMapper(com.aip.platform.jira.mapper.JiraComponentMapper.class),
                 session.getMapper(com.aip.platform.jira.mapper.JiraLabelMapper.class),
                 session.getMapper(com.aip.platform.jira.mapper.JiraSprintMapper.class),
+                session.getMapper(com.aip.platform.jira.mapper.JiraVersionMapper.class),
                 fieldService).selectByIssue(102L);
         assertEquals(1, rows.size());
         assertEquals("优先级", rows.get(0).getFieldName());
@@ -95,6 +96,7 @@ class JiraChangeHistoryTest extends JiraWorkflowH2Base {
                 session.getMapper(com.aip.platform.jira.mapper.JiraComponentMapper.class),
                 session.getMapper(com.aip.platform.jira.mapper.JiraLabelMapper.class),
                 session.getMapper(com.aip.platform.jira.mapper.JiraSprintMapper.class),
+                session.getMapper(com.aip.platform.jira.mapper.JiraVersionMapper.class),
                 fieldService);
     }
 }

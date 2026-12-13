@@ -145,6 +145,7 @@ class JiraAutomationTest extends JiraWorkflowH2Base {
                                 session.getMapper(com.aip.platform.jira.mapper.JiraComponentMapper.class),
                                 session.getMapper(com.aip.platform.jira.mapper.JiraLabelMapper.class),
                                 session.getMapper(com.aip.platform.jira.mapper.JiraSprintMapper.class),
+                                session.getMapper(com.aip.platform.jira.mapper.JiraVersionMapper.class),
                                 fieldService),
                         new com.aip.platform.jira.automation.JiraWebhookService(
                                 session.getMapper(com.aip.platform.jira.mapper.JiraWebhookMapper.class),

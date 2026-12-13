@@ -141,6 +141,10 @@ public class JiraIssue extends BaseEntity {
     @TableField(exist = false)
     private String reporterName;
 
+    /** 逾期标记（路线图：截止日期已过且未完成，服务端计算回填） */
+    @TableField(exist = false)
+    private Boolean overdue;
+
     /** 标签名称（逗号分隔，Service 回填） */
     @TableField(exist = false)
     private String labelNames;

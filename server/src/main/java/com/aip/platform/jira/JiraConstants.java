@@ -64,6 +64,12 @@ public final class JiraConstants {
     public static final String SPRINT_ACTIVE = "ACTIVE";
     public static final String SPRINT_CLOSED = "CLOSED";
 
+    // ==================== 版本（Release）状态 ====================
+
+    public static final String VERSION_UNRELEASED = "UNRELEASED";
+    public static final String VERSION_RELEASED = "RELEASED";
+    public static final String VERSION_ARCHIVED = "ARCHIVED";
+
     // ==================== 看板 ====================
 
     /** 看板类型 */

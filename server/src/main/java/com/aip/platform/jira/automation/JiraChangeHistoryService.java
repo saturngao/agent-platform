@@ -12,12 +12,14 @@ import com.aip.platform.jira.entity.JiraIssue;
 import com.aip.platform.jira.entity.JiraLabel;
 import com.aip.platform.jira.entity.JiraSprint;
 import com.aip.platform.jira.entity.JiraStatus;
+import com.aip.platform.jira.entity.JiraVersion;
 import com.aip.platform.jira.mapper.JiraChangeHistoryMapper;
 import com.aip.platform.jira.mapper.JiraComponentMapper;
 import com.aip.platform.jira.mapper.JiraEpicMapper;
 import com.aip.platform.jira.mapper.JiraLabelMapper;
 import com.aip.platform.jira.mapper.JiraSprintMapper;
 import com.aip.platform.jira.mapper.JiraStatusMapper;
+import com.aip.platform.jira.mapper.JiraVersionMapper;
 import com.aip.platform.jira.service.IJiraFieldService;
 import com.aip.platform.jira.vo.JiraFieldValueVO;
 import lombok.RequiredArgsConstructor;
@@ -51,6 +53,7 @@ public class JiraChangeHistoryService {
     private final JiraComponentMapper componentMapper;
     private final JiraLabelMapper labelMapper;
     private final JiraSprintMapper sprintMapper;
+    private final JiraVersionMapper versionMapper;
     private final IJiraFieldService fieldService;
 
     /**
@@ -122,15 +125,15 @@ public class JiraChangeHistoryService {
             changes.add(row(db.getIssueId(), "Sprint", operator, source,
                     sprintName(db.getSprintId()), sprintName(patch.getSprintId())));
         }
-        // 版本（版本管理属任务组 8，先按 ID 留痕，展示名后续任务组回填）
+        // 版本（任务组 8：留痕展示版本名称，非法/已删除 ID 回退原值）
         if (patch.getFixVersionIds() != null && !patch.getFixVersionIds().equals(db.getFixVersionIds())) {
             changes.add(row(db.getIssueId(), "修复版本", operator, source,
-                    db.getFixVersionIds(), patch.getFixVersionIds()));
+                    versionNames(db.getFixVersionIds()), versionNames(patch.getFixVersionIds())));
         }
         if (patch.getAffectedVersionIds() != null
                 && !patch.getAffectedVersionIds().equals(db.getAffectedVersionIds())) {
             changes.add(row(db.getIssueId(), "影响版本", operator, source,
-                    db.getAffectedVersionIds(), patch.getAffectedVersionIds()));
+                    versionNames(db.getAffectedVersionIds()), versionNames(patch.getAffectedVersionIds())));
         }
 
         // 自定义字段（更新前快照 vs 更新后重查）
@@ -235,6 +238,39 @@ public class JiraChangeHistoryService {
         }
         JiraSprint sprint = sprintMapper.selectById(sprintId);
         return sprint == null ? String.valueOf(sprintId) : sprint.getName();
+    }
+
+    /** 逗号版本 ID → 逗号版本名称（解析失败的 ID 原样保留） */
+    private String versionNames(String versionIds) {
+        if (StrUtil.isBlank(versionIds)) {
+            return null;
+        }
+        List<Long> ids = new ArrayList<>();
+        List<String> raws = new ArrayList<>();
+        for (String s : versionIds.split(",")) {
+            String t = s.trim();
+            if (t.isEmpty()) {
+                continue;
+            }
+            raws.add(t);
+            try {
+                ids.add(Long.valueOf(t));
+            } catch (NumberFormatException ignored) {
+                // 非法 ID 忽略
+            }
+        }
+        if (ids.isEmpty()) {
+            return versionIds;
+        }
+        Map<Long, String> names = versionMapper.selectBatchIds(ids).stream()
+                .collect(Collectors.toMap(JiraVersion::getVersionId, JiraVersion::getName, (a, b) -> a));
+        return raws.stream().map(t -> {
+            try {
+                return names.getOrDefault(Long.valueOf(t), t);
+            } catch (NumberFormatException e) {
+                return t;
+            }
+        }).collect(Collectors.joining(","));
     }
 
     private static String truncate(String s) {

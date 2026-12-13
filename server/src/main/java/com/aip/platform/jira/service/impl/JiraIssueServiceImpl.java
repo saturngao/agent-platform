@@ -30,6 +30,7 @@ import com.aip.platform.jira.notify.JiraNotifyService;
 import com.aip.platform.jira.service.IJiraFieldService;
 import com.aip.platform.jira.service.IJiraIssueService;
 import com.aip.platform.jira.service.IJiraProjectService;
+import com.aip.platform.jira.service.IJiraVersionService;
 import com.aip.platform.jira.service.IJiraWatcherService;
 import com.aip.platform.jira.util.JiraValidators;
 import com.aip.platform.system.entity.User;
@@ -75,6 +76,7 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
     private final JiraChangeHistoryService historyService;
     private final JiraAutomationService automationService;
     private final JiraWebhookService webhookService;
+    private final IJiraVersionService versionService;
 
     @Override
     public PageResult<JiraIssue> selectPage(PageQuery query, JiraIssue q) {
@@ -149,6 +151,10 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
         if (type.getEnabled() == null || type.getEnabled() != 1) {
             throw new BusinessException("该 Issue 类型已停用");
         }
+
+        // 版本关联校验：存在/同项目/未归档；修复版本不允许指向已发布版本（任务组 8.2）
+        versionService.assertVersionReferences(project.getProjectId(),
+                issue.getFixVersionIds(), issue.getAffectedVersionIds(), null);
 
         // 父级校验：同项目 + 两层深度 + 父类型支持子任务
         if (issue.getParentId() != null && issue.getParentId() > 0) {
@@ -256,6 +262,9 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
         if (issue.getIssueTypeId() != null && !issue.getIssueTypeId().equals(db.getIssueTypeId())) {
             requireType(issue.getIssueTypeId(), db.getProjectId());
         }
+        // 版本关联校验：存在/同项目/未归档；已发布版本不可新增为修复版本（存量引用放行）
+        versionService.assertVersionReferences(db.getProjectId(),
+                issue.getFixVersionIds(), issue.getAffectedVersionIds(), db.getFixVersionIds());
         if (issue.getParentId() != null && issue.getParentId() > 0) {
             JiraIssue parent = baseMapper.selectById(issue.getParentId());
             if (parent == null || !parent.getProjectId().equals(db.getProjectId())) {
@@ -473,6 +482,8 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
         data.put("components", componentMapper.selectList(new LambdaQueryWrapper<JiraComponent>()
                 .eq(JiraComponent::getProjectId, projectId)
                 .orderByAsc(JiraComponent::getComponentId)));
+        // 版本（下拉用，归档隐藏；spec：归档版本不在版本下拉中）
+        data.put("versions", versionService.selectVersions(projectId, false));
         return data;
     }
 

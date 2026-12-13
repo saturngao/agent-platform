@@ -109,6 +109,43 @@ public interface JiraIssueMapper extends BaseMapper<JiraIssue> {
     @Select("SELECT issue_id FROM jira_issue WHERE issue_no = #{issueNo} AND del_flag = 0 LIMIT 1")
     Long selectIssueIdByNo(@Param("issueNo") String issueNo);
 
+    // ==================== 版本与时间线（任务组 8） ====================
+
+    /** Issue 与版本的逗号列边界匹配片段（H2/MySQL 双兼容，无 FIND_IN_SET） */
+    String FIX_VERSION_MATCH = "CONCAT(',', j.fix_version_ids, ',') LIKE CONCAT('%,', #{versionId}, ',%')";
+
+    /**
+     * 修复版本为指定版本的 Issue（联查类型/状态展示名；详情聚合与发布说明草稿生成用）
+     */
+    @Select("<script>" + ISSUE_COLUMNS
+            + " AND " + FIX_VERSION_MATCH
+            + " ORDER BY COALESCE(t.name, ''), j.issue_id ASC</script>")
+    List<JiraIssue> selectIssuesByFixVersion(@Param("versionId") Long versionId);
+
+    /**
+     * 修复版本为指定版本且未完成（状态类别 != DONE）的 Issue 编号（发布校验用）
+     */
+    @Select("SELECT j.issue_no FROM jira_issue j "
+            + "JOIN jira_status s ON j.status_id = s.status_id "
+            + "WHERE j.del_flag = 0 AND s.category <> 'DONE' AND " + FIX_VERSION_MATCH
+            + " ORDER BY j.issue_id ASC")
+    List<String> selectUnfinishedFixIssueNos(@Param("versionId") Long versionId);
+
+    /**
+     * 路线图时间线 Issue：项目内有计划开始/截止日期的 Issue（无日期不出现，spec releases-roadmap），
+     * 可选经办人过滤（泳道），三参数数据权限
+     */
+    @Select("<script>" + ISSUE_COLUMNS
+            + " AND j.project_id = #{projectId}"
+            + " AND (j.start_date IS NOT NULL OR j.due_date IS NOT NULL)"
+            + "<if test=\"assigneeId != null\"> AND j.assignee_id = #{assigneeId}</if>"
+            + DATA_PERMISSION
+            + " ORDER BY COALESCE(j.start_date, j.due_date) ASC, j.issue_id ASC</script>")
+    List<JiraIssue> selectRoadmapIssues(@Param("projectId") Long projectId,
+                                         @Param("assigneeId") Long assigneeId,
+                                         @Param("isAdmin") boolean isAdmin,
+                                         @Param("userId") Long userId);
+
     // ==================== 敏捷规划（任务组 6） ====================
 
     /**
