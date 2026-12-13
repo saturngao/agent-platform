@@ -90,7 +90,8 @@ class JqlTranslatorTest {
                 + " AND fv.field_id = #{jqlParams[0]} AND fv.del_flag = 0"
                 + " AND EXISTS (SELECT 1 FROM jira_field_option o WHERE o.field_id = #{jqlParams[0]}"
                 + " AND o.del_flag = 0 AND o.value IN (#{jqlParams[1]})"
-                + " AND CONCAT(',', fv.val_option_ids, ',') LIKE CONCAT('%,', o.option_id, ',%')))".replace(")".replace")("))",null));
+                + " AND CONCAT(',', fv.val_option_ids, ',') LIKE CONCAT('%,', o.option_id, ',%')))",
+                cond.getWhereSql());
         assertEquals(List.of(11L, "致命"), cond.getParams());
     }
 
