@@ -77,6 +77,7 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
     private final JiraAutomationService automationService;
     private final JiraWebhookService webhookService;
     private final IJiraVersionService versionService;
+    private final com.aip.platform.jira.work.JiraWorkBridgeService workBridge;
 
     @Override
     public PageResult<JiraIssue> selectPage(PageQuery query, JiraIssue q) {
@@ -129,6 +130,8 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
         fillLabelNames(all);
         // 自定义字段值回显（含停用字段历史值与展示值解析）
         issue.setFieldValues(fieldService.resolveIssueValues(issueId));
+        // 关联工作任务摘要（标题/状态/负责人，只读单向引用）
+        workBridge.fillTaskSummary(issue);
         return issue;
     }
 
@@ -214,6 +217,13 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
         Double maxRank = baseMapper.selectMaxBacklogRank(project.getProjectId());
         issue.setBacklogRank((maxRank == null ? 0 : maxRank) + JiraConstants.RANK_GAP);
 
+        // 剩余工时缺省取预估（独立字段，后续可单独调整；登记时自动扣减）
+        if (issue.getRemainingHours() == null && issue.getEstimateHours() != null) {
+            issue.setRemainingHours(issue.getEstimateHours());
+        }
+        // work_task_id 仅经桥接接口关联（单关联上限校验在那侧）
+        issue.setWorkTaskId(null);
+
         baseMapper.insert(issue);
 
         // 自定义字段值：必填校验、默认值应用、类型校验（design D7）
@@ -247,6 +257,9 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
         if (StrUtil.isNotBlank(issue.getTitle())) {
             JiraValidators.assertTitle(issue.getTitle());
         }
+        // 工时字段校验（预估 0.5 步进、剩余 ≥0，DECIMAL(6,1)）
+        JiraValidators.assertEstimateHours(issue.getEstimateHours());
+        JiraValidators.assertEstimateHours(issue.getRemainingHours());
         if (issue.getTitle() != null && issue.getTitle().trim().isEmpty()) {
             throw new BusinessException("Issue 标题不能为空");
         }
@@ -292,9 +305,14 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
                     issue.getStatusId(), effective);
         }
 
-        // 编号与项目不参与更新
+        // 工时字段校验（预估 0.5 步进、剩余 ≥0，DECIMAL(6,1)）
+        JiraValidators.assertEstimateHours(issue.getEstimateHours());
+        JiraValidators.assertEstimateHours(issue.getRemainingHours());
+
+        // 编号与项目不参与更新；work_task_id 仅经桥接接口关联/解绑（单关联上限校验在那侧）
         issue.setIssueNo(null);
         issue.setProjectId(null);
+        issue.setWorkTaskId(null);
         int rows = baseMapper.updateById(issue);
 
         // 自定义字段值：未提交的保持现值，提交的覆盖（必填/类型校验按新类型绑定）

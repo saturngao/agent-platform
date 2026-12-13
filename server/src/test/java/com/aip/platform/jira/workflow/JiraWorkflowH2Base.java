@@ -109,7 +109,8 @@ public abstract class JiraWorkflowH2Base {
                 com.aip.platform.jira.mapper.JiraVersionMapper.class,
                 JiraWebhookMapper.class, JiraWebhookLogMapper.class, JiraFieldMapper.class,
                 com.aip.platform.jira.mapper.JiraNotificationMapper.class,
-                WfDefinitionMapper.class, WfInstanceMapper.class, WfNodeRunMapper.class)) {
+                WfDefinitionMapper.class, WfInstanceMapper.class, WfNodeRunMapper.class,
+                com.aip.platform.work.mapper.WorkTaskMapper.class)) {
             configuration.addMapper((Class<? extends org.apache.ibatis.annotations.Mapper>) (Class<?>) mapper);
         }
         sqlSessionFactory = new MybatisSqlSessionFactoryBuilder().build(configuration);
@@ -122,6 +123,15 @@ public abstract class JiraWorkflowH2Base {
                 + "owner_id BIGINT, owner_name VARCHAR(64), status VARCHAR(20),"
                 + "issue_seq BIGINT, del_flag TINYINT, create_by VARCHAR(64), create_time DATETIME,"
                 + "update_by VARCHAR(64), update_time DATETIME, remark VARCHAR(500))");
+        // work 模块最小表（任务组 9：JiraWorkBridgeService 只读关联用）
+        st.execute("CREATE TABLE IF NOT EXISTS work_task ("
+                + "task_id BIGINT AUTO_INCREMENT PRIMARY KEY, task_title VARCHAR(255),"
+                + "task_content MEDIUMTEXT, assignee_id BIGINT, assignee_name VARCHAR(64),"
+                + "dept_id BIGINT, assigner_id BIGINT, priority VARCHAR(16), status VARCHAR(16),"
+                + "progress INT, start_date DATE, due_date DATE, finish_date DATETIME,"
+                + "tags VARCHAR(255), parent_id BIGINT, del_flag TINYINT,"
+                + "create_by VARCHAR(64), create_time DATETIME, update_by VARCHAR(64),"
+                + "update_time DATETIME)");
         st.execute("CREATE TABLE IF NOT EXISTS jira_issue_type ("
                 + "type_id BIGINT AUTO_INCREMENT PRIMARY KEY, project_id BIGINT,"
                 + "name VARCHAR(50), icon VARCHAR(50), color VARCHAR(20), enable_subtask TINYINT,"
@@ -252,7 +262,7 @@ public abstract class JiraWorkflowH2Base {
                     "jira_webhook_log", "jira_webhook", "jira_automation_rule", "jira_change_history",
                     "jira_version", "jira_transition", "jira_watcher", "jira_issue", "jira_project_member",
                     "jira_field", "jira_notification", "sys_user", "jira_label", "jira_component",
-                    "jira_epic", "jira_status", "jira_issue_type", "jira_project"}) {
+                    "jira_epic", "jira_status", "jira_issue_type", "jira_project", "work_task"}) {
                 st.execute("DELETE FROM " + table);
             }
         }
@@ -338,7 +348,13 @@ public abstract class JiraWorkflowH2Base {
                 null,
                 objectMapper),
                 webhookService,
-                Mockito.mock(com.aip.platform.jira.service.IJiraVersionService.class));
+                Mockito.mock(com.aip.platform.jira.service.IJiraVersionService.class),
+                // work 桥接用真实实现（只读 WorkTaskMapper；测试桩环境下 Mockito 无法内联 mock 具体类）
+                new com.aip.platform.jira.work.JiraWorkBridgeService(
+                        session.getMapper(JiraIssueMapper.class),
+                        session.getMapper(com.aip.platform.work.mapper.WorkTaskMapper.class),
+                        projectService,
+                        historyService));
         // ServiceImpl.baseMapper 为 Spring 注入字段，手动构造时反射补齐
         try {
             java.lang.reflect.Field bm = com.baomidou.mybatisplus.extension.service.impl.ServiceImpl.class

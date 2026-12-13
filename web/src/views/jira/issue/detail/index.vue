@@ -53,6 +53,34 @@
           </el-table>
 
           <el-divider style="margin: 16px 0" />
+          <h4 class="section-title">工时（{{ issueWorklog.totalHours ?? 0 }} h · 登记 {{ (issueWorklog.logs || []).length }} 条）</h4>
+          <div v-if="canWorklogEdit" class="table-toolbar">
+            <el-button size="small" type="primary" @click="openWorklogAdd">登记工时</el-button>
+            <span class="attach-limit">剩余工时自动扣减（下限 0），可手动确认/调整</span>
+          </div>
+          <el-table :data="issueWorklog.logs || []" border size="small">
+            <el-table-column label="日期" prop="workDate" width="110" align="center" />
+            <el-table-column label="耗时(h)" prop="hoursSpent" width="90" align="right" />
+            <el-table-column label="登记后剩余(h)" width="120" align="right">
+              <template #default="{ row }">{{ row.remainingAfter != null ? row.remainingAfter : '-' }}</template>
+            </el-table-column>
+            <el-table-column label="说明" prop="note" min-width="160" show-overflow-tooltip />
+            <el-table-column label="登记人" prop="authorName" width="90" />
+            <el-table-column label="已同步" width="70" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.syncFlag ? 'success' : 'info'">{{ row.syncFlag ? '是' : '否' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column v-if="canWorklogEdit || canWorklogRemove" label="操作" width="110" align="center">
+              <template #default="{ row }">
+                <el-button v-if="canWorklogEdit" link type="primary" @click="openWorklogEdit(row)">编辑</el-button>
+                <el-button v-if="canWorklogRemove" link type="danger" @click="removeWorklogRow(row)">删除</el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <div v-if="!(issueWorklog.logs || []).length" class="empty-tip">暂无工时登记</div>
+
+          <el-divider style="margin: 16px 0" />
           <h4 class="section-title">变更历史（{{ histories.length }}）</h4>
           <el-timeline v-if="histories.length" style="padding-left: 4px">
             <el-timeline-item
@@ -157,6 +185,21 @@
             <el-descriptions-item label="截止日期">{{ issue.dueDate || '-' }}</el-descriptions-item>
             <el-descriptions-item label="预估工时">{{ issue.estimateHours != null ? issue.estimateHours + ' h' : '-' }}</el-descriptions-item>
             <el-descriptions-item label="剩余工时">{{ issue.remainingHours != null ? issue.remainingHours + ' h' : '-' }}</el-descriptions-item>
+            <el-descriptions-item label="关联任务">
+              <template v-if="issue.workTaskId">
+                <el-tag size="small" :type="workTaskStatusType(issue.workTaskStatus)">{{ issue.workTaskStatus || '-' }}</el-tag>
+                <span style="margin-left: 6px">{{ issue.workTaskTitle }}</span>
+                <div class="work-task-meta">
+                  负责人：{{ issue.workTaskAssignee || '-' }} · 进度 {{ issue.workTaskProgress ?? 0 }}%
+                  <el-link type="primary" :underline="false" style="margin-left: 4px" @click="goWorkTask(issue.workTaskId)">跳转</el-link>
+                </div>
+                <el-button v-if="canEditIssue" link type="danger" style="margin-left: 8px" @click="handleUnlinkTask">解绑</el-button>
+              </template>
+              <template v-else>
+                <span style="color: #909399">未关联</span>
+                <el-button v-if="canEditIssue" link type="primary" style="margin-left: 8px" @click="openLinkTask">关联工作任务</el-button>
+              </template>
+            </el-descriptions-item>
             <el-descriptions-item v-for="fv in issue.fieldValues || []" :key="fv.fieldId" :label="fv.name">
               {{ fv.display || fv.value || '-' }}
             </el-descriptions-item>
@@ -168,6 +211,43 @@
 
     <!-- 转迁（按当前状态查可用转迁、补填必填字段后提交） -->
     <TransitionDialog v-model="transitionOpen" :issue="issue" @done="loadIssue(issue.issueId)" />
+
+    <!-- 工时登记 / 编辑 -->
+    <el-dialog v-model="worklogDialog.open" :title="worklogDialog.editing ? '编辑工时登记' : '登记工时'" width="480px" append-to-body destroy-on-close>
+      <el-form ref="worklogFormRef" :model="worklogForm" :rules="worklogRules" label-width="110px">
+        <el-form-item label="工作日期" prop="workDate">
+          <el-date-picker v-model="worklogForm.workDate" type="date" value-format="YYYY-MM-DD" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="耗时(小时)" prop="hoursSpent">
+          <el-input-number v-model="worklogForm.hoursSpent" :min="0.1" :max="99999.9" :step="0.5" :precision="1" style="width: 100%" />
+        </el-form-item>
+        <el-form-item label="工作说明" prop="note">
+          <el-input v-model="worklogForm.note" type="textarea" :rows="3" maxlength="1000" show-word-limit placeholder="做了什么" />
+        </el-form-item>
+        <el-form-item label="剩余工时(h)">
+          <el-input-number v-model="worklogForm.remainingAfter" :min="0" :max="99999.9" :step="0.5" :precision="1" style="width: 100%" />
+          <div class="attach-limit">留空 = 自动从剩余工时扣减本次耗时（下限 0）</div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="worklogDialog.open = false">取 消</el-button>
+        <el-button type="primary" :loading="worklogDialog.submitting" @click="submitWorklog">确 定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 关联工作任务（单关联上限：已关联时后端拒绝第二个） -->
+    <el-dialog v-model="linkDialog.open" title="关联工作任务" width="520px" append-to-body destroy-on-close>
+      <el-alert type="info" :closable="false" show-icon style="margin-bottom: 12px"
+        title="单向引用：仅展示任务摘要与跳转入口，不同步字段或状态；每个 Issue 最多关联一个任务。" />
+      <el-select v-model="linkDialog.taskId" filterable remote :remote-method="searchWorkTasks"
+        :loading="linkDialog.searching" placeholder="输入任务标题搜索 work_task" style="width: 100%">
+        <el-option v-for="t in linkDialog.tasks" :key="t.taskId" :label="`${t.taskTitle}（${t.status}）`" :value="t.taskId" />
+      </el-select>
+      <template #footer>
+        <el-button @click="linkDialog.open = false">取 消</el-button>
+        <el-button type="primary" :loading="linkDialog.submitting" :disabled="!linkDialog.taskId" @click="submitLinkTask">关 联</el-button>
+      </template>
+    </el-dialog>
 
     <el-dialog v-model="editOpen" :title="`编辑 ${issue?.issueNo || ''}`" width="680px" append-to-body destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
@@ -229,7 +309,11 @@ import {
   listAttachments, uploadAttachments, downloadAttachment, delAttachment,
   issueWatchers, watchIssue, unwatchIssue
 } from '@/api/jira'
-import { projectMembers } from '@/api/jira'
+import {
+  projectMembers, issueWorklogs, addWorklog, editWorklog, delWorklog,
+  linkWorkTask, unlinkWorkTask
+} from '@/api/jira'
+import { listTasks } from '@/api/work'
 import CustomFieldItems from '@/views/jira/issue/components/CustomFieldItems.vue'
 import TransitionDialog from '@/views/jira/issue/components/TransitionDialog.vue'
 import { useUserStore } from '@/stores/modules/user'
@@ -293,6 +377,9 @@ function hasPerm(perms) {
 }
 const canAddComment = computed(() => hasPerm('jira:comment:add'))
 const canRemoveAttachment = computed(() => hasPerm('jira:attachment:remove'))
+const canWorklogEdit = computed(() => hasPerm('jira:worklog:edit'))
+const canWorklogRemove = computed(() => hasPerm('jira:worklog:remove'))
+const canEditIssue = computed(() => hasPerm('jira:issue:edit'))
 
 function isOwnComment(c) {
   const name = userStore.username
@@ -344,10 +431,138 @@ function loadIssue(issueId) {
       fetchOptions(res.projectId)
       loadCollab(res.issueId)
       loadHistory(res.issueId)
+      loadWorklogs(res.issueId)
     })
     .finally(() => {
       loading.value = false
     })
+}
+
+/* ------------------------------ 工时（任务组 9） ------------------------------ */
+
+const issueWorklog = ref({})
+const worklogDialog = reactive({ open: false, editing: false, submitting: false })
+const worklogFormRef = ref()
+const worklogForm = ref({ worklogId: undefined, workDate: '', hoursSpent: 1, note: '', remainingAfter: undefined })
+const worklogRules = {
+  workDate: [{ required: true, message: '请选择工作日期', trigger: 'change' }],
+  hoursSpent: [{ required: true, message: '请填写耗时', trigger: 'change' }],
+  note: [{ required: true, message: '请填写工作说明', trigger: 'blur' }]
+}
+
+function loadWorklogs(issueId) {
+  if (!issueId) return
+  issueWorklogs(issueId)
+    .then((res) => { issueWorklog.value = res || {} })
+    .catch(() => { issueWorklog.value = {} })
+}
+
+function openWorklogAdd() {
+  worklogDialog.editing = false
+  worklogForm.value = {
+    worklogId: undefined,
+    workDate: new Date().toISOString().slice(0, 10),
+    hoursSpent: 1,
+    note: '',
+    remainingAfter: undefined
+  }
+  worklogDialog.open = true
+}
+
+function openWorklogEdit(row) {
+  worklogDialog.editing = true
+  worklogForm.value = {
+    worklogId: row.worklogId,
+    workDate: row.workDate,
+    hoursSpent: Number(row.hoursSpent),
+    note: row.note,
+    remainingAfter: undefined
+  }
+  worklogDialog.open = true
+}
+
+function submitWorklog() {
+  worklogFormRef.value.validate((valid) => {
+    if (!valid) return
+    worklogDialog.submitting = true
+    const data = {
+      workDate: worklogForm.value.workDate,
+      hoursSpent: worklogForm.value.hoursSpent,
+      note: worklogForm.value.note,
+      remainingAfter: worklogForm.value.remainingAfter != null ? worklogForm.value.remainingAfter : undefined
+    }
+    const api = worklogDialog.editing
+      ? editWorklog({ ...data, worklogId: worklogForm.value.worklogId })
+      : addWorklog({ ...data, issueId: issue.value.issueId })
+    api
+      .then(() => {
+        ElMessage.success(worklogDialog.editing ? '修改成功（重算差额）' : '登记成功')
+        worklogDialog.open = false
+        loadIssue(issue.value.issueId)
+      })
+      .finally(() => {
+        worklogDialog.submitting = false
+      })
+  })
+}
+
+function removeWorklogRow(row) {
+  ElMessageBox.confirm(`删除 ${row.workDate} 的 ${row.hoursSpent}h 登记？已同步的工作日志不受影响。`, '提示', { type: 'warning' })
+    .then(() => delWorklog(row.worklogId))
+    .then(() => {
+      ElMessage.success('已删除（不再计入汇总）')
+      loadIssue(issue.value.issueId)
+    })
+    .catch(() => { /* 取消 */ })
+}
+
+/* ------------------------------ 关联工作任务（任务组 9.3） ------------------------------ */
+
+const linkDialog = reactive({ open: false, taskId: undefined, tasks: [], searching: false, submitting: false })
+
+function workTaskStatusType(status) {
+  return { TODO: 'info', DOING: 'primary', REVIEW: 'warning', DONE: 'success', CANCELLED: 'danger' }[status] || 'info'
+}
+
+function goWorkTask(taskId) {
+  router.push({ path: '/work/task', query: { taskId } })
+}
+
+function openLinkTask() {
+  linkDialog.taskId = undefined
+  linkDialog.tasks = []
+  linkDialog.open = true
+}
+
+function searchWorkTasks(keyword) {
+  if (!keyword || !keyword.trim()) { linkDialog.tasks = []; return }
+  linkDialog.searching = true
+  listTasks({ pageNum: 1, pageSize: 20, taskTitle: keyword.trim() })
+    .then((res) => { linkDialog.tasks = res?.rows || [] })
+    .finally(() => { linkDialog.searching = false })
+}
+
+function submitLinkTask() {
+  linkDialog.submitting = true
+  linkWorkTask(issue.value.issueId, linkDialog.taskId)
+    .then(() => {
+      ElMessage.success('关联成功')
+      linkDialog.open = false
+      loadIssue(issue.value.issueId)
+    })
+    .finally(() => {
+      linkDialog.submitting = false
+    })
+}
+
+function handleUnlinkTask() {
+  ElMessageBox.confirm('解除与该工作任务的关联？任务本身不受影响。', '提示', { type: 'warning' })
+    .then(() => unlinkWorkTask(issue.value.issueId))
+    .then(() => {
+      ElMessage.success('已解除关联')
+      loadIssue(issue.value.issueId)
+    })
+    .catch(() => { /* 取消 */ })
 }
 
 /** 加载协作数据：关注者 / 评论 / 附件 */
@@ -694,6 +909,11 @@ watch(
   color: #909399;
   font-size: 12px;
   margin-left: 12px;
+}
+.work-task-meta {
+  color: #909399;
+  font-size: 12px;
+  margin-top: 2px;
 }
 .jira-mention {
   color: #409eff;

@@ -173,6 +173,11 @@ public final class JiraConstants {
     /** 工作流执行失败通知事件类型 */
     public static final String EVENT_WORKFLOW_FAIL = "WORKFLOW_FAIL";
 
+    // ==================== 工时与 work 桥接 ====================
+
+    /** 工时同步工作日志开关（存 sys_config：jira.worklog.sync，值 true/false，默认关） */
+    public static final String WORKLOG_SYNC_KEY = "jira.worklog.sync";
+
     // ==================== 邮件通知偏好 ====================
 
     /** 个人邮件偏好参数键前缀（存 sys_config：jira.mail.prefs.{userId}，值为事件类型逗号串） */

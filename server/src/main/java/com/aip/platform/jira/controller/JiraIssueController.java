@@ -36,6 +36,7 @@ public class JiraIssueController {
 
     private final IJiraIssueService issueService;
     private final JiraChangeHistoryService historyService;
+    private final com.aip.platform.jira.work.JiraWorkBridgeService workBridge;
 
     /**
      * Issue 列表（分页）
@@ -135,5 +136,34 @@ public class JiraIssueController {
     public static class BulkTransitionVO {
         private List<Long> issueIds;
         private Long toStatusId;
+    }
+
+    /**
+     * Issue 关联工作任务（work-integration：单向引用，单关联上限校验）
+     */
+    @PreAuthorize("@permissionChecker.has('jira:issue:edit')")
+    @PostMapping("/work-task")
+    public R<Void> linkWorkTask(@RequestBody WorkTaskLinkVO vo) {
+        workBridge.linkTask(vo.getIssueId(), vo.getTaskId());
+        return R.ok("关联成功");
+    }
+
+    /**
+     * Issue 解除工作任务关联（置空引用，不动 work_task 本身）
+     */
+    @PreAuthorize("@permissionChecker.has('jira:issue:edit')")
+    @DeleteMapping("/work-task/{issueId}")
+    public R<Void> unlinkWorkTask(@PathVariable("issueId") Long issueId) {
+        workBridge.unlinkTask(issueId);
+        return R.ok("已解除关联");
+    }
+
+    /**
+     * 关联工作任务请求体
+     */
+    @Data
+    public static class WorkTaskLinkVO {
+        private Long issueId;
+        private Long taskId;
     }
 }

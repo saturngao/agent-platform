@@ -532,3 +532,53 @@ export function enableWebhook(webhookId, enabled) {
 export function delWebhook(ids) {
   return http.del(`/jira/webhook/${ids}`)
 }
+
+/* ------------------------- 工时与 work 桥接（任务组 9） ------------------------- */
+//   工时   /jira/worklog           GET list?issueId= / POST 登记reg / PUT 编辑 / DELETE /{worklogId}
+//   报表   /jira/worklog/report    GET ?projectId=&sprintId=&assigneeId=&issueId=&beginDate=&endDate=
+//   开关   /jira/worklog/sync-status  GET 状态 / PUT 设置（关闭期间产生的登记不回补）
+//   关联   /jira/issue/work-task   POST 关联 work_task / DELETE /{issueId} 解绑（单关联上限）
+
+// GET /jira/worklog/list?issueId= -> {issueId,issueNo,issueTitle,estimateHours,remainingHours,totalHours,logs:[...]}
+export function issueWorklogs(issueId) {
+  return http.get('/jira/worklog/list', { issueId })
+}
+
+// POST /jira/worklog  body {issueId, workDate, hoursSpent, note, remainingAfter?}
+export function addWorklog(data) {
+  return http.post('/jira/worklog', data)
+}
+
+// PUT /jira/worklog  body {worklogId, workDate, hoursSpent, note, remainingAfter?}
+export function editWorklog(data) {
+  return http.put('/jira/worklog', data)
+}
+
+export function delWorklog(worklogId) {
+  return http.del(`/jira/worklog/${worklogId}`)
+}
+
+// GET /jira/worklog/report -> {rows, count, totalHours, byDay:[{workDate,hours}], byUser:[{assigneeName,hours}]}
+export function worklogReport(params) {
+  return http.get('/jira/worklog/report', params)
+}
+
+// GET /jira/worklog/sync-status -> {enabled}
+export function worklogSyncStatus() {
+  return http.get('/jira/worklog/sync-status')
+}
+
+// PUT /jira/worklog/sync-status  body {enabled}
+export function setWorklogSync(enabled) {
+  return http.put('/jira/worklog/sync-status', { enabled })
+}
+
+// POST /jira/issue/work-task  body {issueId, taskId}（每个 Issue 只能关联一个工作任务）
+export function linkWorkTask(issueId, taskId) {
+  return http.post('/jira/issue/work-task', { issueId, taskId })
+}
+
+// DELETE /jira/issue/work-task/{issueId}（解除关联，不动 work_task）
+export function unlinkWorkTask(issueId) {
+  return http.del(`/jira/issue/work-task/${issueId}`)
+}

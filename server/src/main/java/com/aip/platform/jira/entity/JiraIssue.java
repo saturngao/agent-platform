@@ -145,6 +145,22 @@ public class JiraIssue extends BaseEntity {
     @TableField(exist = false)
     private Boolean overdue;
 
+    /** 关联工作任务标题（work-integration：详情摘要展示） */
+    @TableField(exist = false)
+    private String workTaskTitle;
+
+    /** 关联工作任务状态 */
+    @TableField(exist = false)
+    private String workTaskStatus;
+
+    /** 关联工作任务负责人 */
+    @TableField(exist = false)
+    private String workTaskAssignee;
+
+    /** 关联工作任务进度（0~100） */
+    @TableField(exist = false)
+    private Integer workTaskProgress;
+
     /** 标签名称（逗号分隔，Service 回填） */
     @TableField(exist = false)
     private String labelNames;

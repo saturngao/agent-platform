@@ -71,6 +71,19 @@ public class JiraChangeHistoryService {
     }
 
     /**
+     * 单字段留痕（桥接/特殊链路复用，如 Issue 关联/解绑工作任务）
+     *
+     * @param source 变更来源：LIST/BOARD/BULK/AUTOMATION/IMPORT
+     */
+    public void recordManualChange(Long issueId, String fieldName, String oldValue, String newValue, String source) {
+        if (issueId == null) {
+            throw new BusinessException("Issue ID 不能为空");
+        }
+        historyMapper.insert(row(issueId, fieldName,
+                StrUtil.blankToDefault(SecurityUtils.getUsername(), "system"), source, oldValue, newValue));
+    }
+
+    /**
      * 记录一次 Issue 更新的字段级变更（db 为库中旧值，patch 为本次提交的非空字段，
      * customBefore 为更新前自定义字段快照，更新后值内部重查）
      *
@@ -134,6 +147,16 @@ public class JiraChangeHistoryService {
                 && !patch.getAffectedVersionIds().equals(db.getAffectedVersionIds())) {
             changes.add(row(db.getIssueId(), "影响版本", operator, source,
                     versionNames(db.getAffectedVersionIds()), versionNames(patch.getAffectedVersionIds())));
+        }
+        // 预估工时（任务组 9.1：修改预估写入变更历史，展示值带单位）
+        if (patch.getEstimateHours() != null && !patch.getEstimateHours().equals(db.getEstimateHours())) {
+            changes.add(row(db.getIssueId(), "预估工时", operator, source,
+                    hoursLabel(db.getEstimateHours()), hoursLabel(patch.getEstimateHours())));
+        }
+        // 剩余工时（登记扣减/手动调整留痕，remaining_after 变化可追溯）
+        if (patch.getRemainingHours() != null && !patch.getRemainingHours().equals(db.getRemainingHours())) {
+            changes.add(row(db.getIssueId(), "剩余工时", operator, source,
+                    hoursLabel(db.getRemainingHours()), hoursLabel(patch.getRemainingHours())));
         }
 
         // 自定义字段（更新前快照 vs 更新后重查）
@@ -279,6 +302,14 @@ public class JiraChangeHistoryService {
         }
         String t = s.length() <= VALUE_MAX ? s : s.substring(0, VALUE_MAX);
         return StrUtil.blankToDefault(t, null);
+    }
+
+    /** 工时展示值：8 → "8h"、2.5 → "2.5h"、空 → null */
+    private static String hoursLabel(java.math.BigDecimal hours) {
+        if (hours == null) {
+            return null;
+        }
+        return hours.stripTrailingZeros().toPlainString() + "h";
     }
 
     private static String emptyIfBlank(String s) {
