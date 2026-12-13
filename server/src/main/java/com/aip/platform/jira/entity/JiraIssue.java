@@ -153,6 +153,15 @@ public class JiraIssue extends BaseEntity {
     @TableField(exist = false)
     private List<com.aip.platform.jira.vo.JiraFieldValueVO> fieldValues;
 
+    // ==================== 非数据库字段（更新链路元数据） ====================
+
+    /**
+     * 变更来源（不落库，仅传给更新链路做历史留痕与自动化触发控制）：
+     * LIST / BOARD / BULK / AUTOMATION / IMPORT；缺省按 LIST 处理。
+     */
+    @TableField(exist = false)
+    private String changeSource;
+
     // ==================== 非数据库字段（查询条件） ====================
 
     /** 查询条件：仅 Backlog（sprint_id IS NULL） */

@@ -24,8 +24,11 @@ public interface IJiraIssueService {
     /** 创建 Issue（编号原子生成、默认状态、组件默认经办人兜底） */
     JiraIssue insertIssue(JiraIssue issue);
 
-    /** 更新 Issue */
+    /** 更新 Issue（含转迁校验链 / 字段级留痕 / 自动化与 webhook 触发） */
     int updateIssue(JiraIssue issue);
+
+    /** 批量转迁（逐个校验、任一失败整体回滚、聚合一条通知） */
+    int transitionIssues(List<Long> issueIds, Long toStatusId);
 
     /** 批量逻辑删除 Issue（级联子任务） */
     int deleteIssues(List<Long> ids);

@@ -3,57 +3,178 @@
     <el-card shadow="never" class="page-card">
       <el-form :inline="true" @submit.prevent>
         <el-form-item label="项目">
-          <el-select v-model="projectId" placeholder="选择项目（绑定与选项的项目上下文）" filterable style="width: 260px" @change="onProjectChange">
+          <el-select v-model="projectId" placeholder="选择项目（转迁规则/自动化/webhook 均为项目级配置）" filterable style="width: 320px" @change="onProjectChange">
             <el-option v-for="p in projects" :key="p.projectId" :label="`${p.projectKey} · ${p.name}`" :value="p.projectId" />
           </el-select>
         </el-form-item>
         <el-form-item>
-          <el-button :icon="Plus" type="primary" @click="openAdd">新建字段</el-button>
-          <el-button :icon="Refresh" @click="fetchFields">刷新</el-button>
+          <el-button :icon="Refresh" @click="reloadActiveTab">刷新</el-button>
         </el-form-item>
       </el-form>
 
-      <el-table v-loading="loading" :data="rows" border>
-        <el-table-column label="字段键" prop="fieldKey" width="150" />
-        <el-table-column label="名称" prop="name" width="150" />
-        <el-table-column label="类型" width="90" align="center">
-          <template #default="{ row }">
-            <el-tag size="small">{{ typeLabel(row.fieldType) }}</el-tag>
-          </template>
-        </el-table-column>
-        <el-table-column label="选项" min-width="180" show-overflow-tooltip>
-          <template #default="{ row }">
-            <span v-if="isSelect(row)">{{ (row.options || []).map((o) => o.value).join(' / ') || '-' }}</span>
-            <span v-else>-</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="绑定类型" min-width="160" show-overflow-tooltip>
-          <template #default="{ row }">
-            <template v-if="projectId">
-              <el-tag v-for="t in boundTypeNames(row)" :key="t" size="small" type="info" style="margin-right: 4px">{{ t }}</el-tag>
-              <span v-if="!boundTypeNames(row).length">-</span>
+      <el-tabs v-model="activeTab" @tab-change="reloadActiveTab">
+        <!-- ============ 字段管理（任务组 3） ============ -->
+        <el-tab-pane label="自定义字段" name="field">
+          <el-table v-loading="fieldLoading" :data="fieldRows" border>
+            <el-table-column label="字段键" prop="fieldKey" width="150" />
+            <el-table-column label="名称" prop="name" width="150" />
+            <el-table-column label="类型" width="90" align="center">
+              <template #default="{ row }">
+                <el-tag size="small">{{ typeLabel(row.fieldType) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="选项" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span v-if="isSelect(row)">{{ (row.options || []).map((o) => o.value).join(' / ') || '-' }}</span>
+                <span v-else>-</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="绑定类型" min-width="140" show-overflow-tooltip>
+              <template #default="{ row }">
+                <template v-if="projectId">
+                  <el-tag v-for="t in boundTypeNames(row)" :key="t" size="small" type="info" style="margin-right: 4px">{{ t }}</el-tag>
+                  <span v-if="!boundTypeNames(row).length">-</span>
+                </template>
+                <span v-else style="color: #909399">选择项目后显示</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="状态" width="90" align="center">
+              <template #default="{ row }">
+                <el-switch v-model="row.enabled" :active-value="1" :inactive-value="0" @change="toggleEnabled(row)" />
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="260" fixed="right" align="center">
+              <template #default="{ row }">
+                <el-button v-if="isSelect(row)" link type="primary" @click="openOptions(row)">选项管理</el-button>
+                <el-button link type="primary" :disabled="!projectId" @click="openBindings(row)">类型绑定</el-button>
+                <el-button link type="primary" @click="openEditField(row)">编辑</el-button>
+                <el-button link type="danger" @click="handleDeleteField(row)">删除</el-button>
+              </template>
+            </el-table-column>
+            <template #empty>
+              <div class="empty-tip">暂无自定义字段</div>
             </template>
-            <span v-else style="color: #909399">选择项目后显示</span>
-          </template>
-        </el-table-column>
-        <el-table-column label="状态" width="90" align="center">
-          <template #default="{ row }">
-            <el-switch v-model="row.enabled" :active-value="1" :inactive-value="0" @change="toggleEnabled(row)" />
-          </template>
-        </el-table-column>
-        <el-table-column label="说明" prop="description" min-width="140" show-overflow-tooltip />
-        <el-table-column label="操作" width="260" fixed="right" align="center">
-          <template #default="{ row }">
-            <el-button v-if="isSelect(row)" link type="primary" @click="openOptions(row)">选项管理</el-button>
-            <el-button link type="primary" :disabled="!projectId" @click="openBindings(row)">类型绑定</el-button>
-            <el-button link type="primary" @click="openEdit(row)">编辑</el-button>
-            <el-button link type="danger" @click="handleDelete(row)">删除</el-button>
-          </template>
-        </el-table-column>
-        <template #empty>
-          <div class="empty-tip">暂无自定义字段</div>
-        </template>
-      </el-table>
+          </el-table>
+          <div class="table-toolbar">
+            <el-button type="primary" :icon="Plus" @click="openAddField">新建字段</el-button>
+          </div>
+        </el-tab-pane>
+
+        <!-- ============ 转迁规则（任务组 7.1） ============ -->
+        <el-tab-pane label="转迁规则" name="transition">
+          <el-table v-loading="transitionLoading" :data="transitionRows" border>
+            <el-table-column label="名称" prop="name" width="130" />
+            <el-table-column label="起始状态" prop="fromStatusName" width="110" align="center" />
+            <el-table-column label="目标状态" prop="toStatusName" width="110" align="center" />
+            <el-table-column label="允许角色" width="150" align="center">
+              <template #default="{ row }">
+                <span v-if="row.allowedRoles">{{ roleLabels(row.allowedRoles) }}</span>
+                <span v-else style="color: #909399">不限</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="条件表达式" min-width="160" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span v-if="row.conditionExpr">{{ row.conditionExpr }}</span>
+                <span v-else style="color: #909399">-</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="必填字段" min-width="130" show-overflow-tooltip>
+              <template #default="{ row }">
+                <el-tag v-for="k in row.requiredFieldList || requiredList(row.requiredFields)" :key="k" size="small" type="warning" style="margin-right: 4px">{{ requiredLabel(k) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="绑定工作流" width="110" align="center">
+              <template #default="{ row }">
+                <span v-if="row.workflowDefId">#{{ row.workflowDefId }}</span>
+                <span v-else style="color: #909399">无</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="130" fixed="right" align="center">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="openEditTransition(row)">编辑</el-button>
+                <el-button link type="danger" @click="handleDeleteTransition(row)">删除</el-button>
+              </template>
+            </el-table-column>
+            <template #empty>
+              <div class="empty-tip">暂无转迁规则（无规则的起止状态间转迁将被拒绝）</div>
+            </template>
+          </el-table>
+          <div class="table-toolbar">
+            <el-button type="primary" :icon="Plus" :disabled="!projectId" @click="openAddTransition">新建转迁规则</el-button>
+          </div>
+        </el-tab-pane>
+
+        <!-- ============ 自动化规则（任务组 7.4） ============ -->
+        <el-tab-pane label="自动化规则" name="automation">
+          <el-table v-loading="automationLoading" :data="automationRows" border>
+            <el-table-column label="名称" prop="name" width="160" />
+            <el-table-column label="触发器" width="120" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" :type="triggerTag(row.trigger)">{{ triggerLabel(row.trigger) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="触发条件" min-width="170" show-overflow-tooltip>
+              <template #default="{ row }">
+                <span v-if="row.conditionJson">{{ row.conditionJson }}</span>
+                <span v-else style="color: #909399">无条件</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="动作" min-width="170" show-overflow-tooltip prop="actionJson" />
+            <el-table-column label="启用" width="90" align="center">
+              <template #default="{ row }">
+                <el-switch :model-value="row.enabled === 1" @change="toggleAutomation(row, $event)" />
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="130" fixed="right" align="center">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="openEditAutomation(row)">编辑</el-button>
+                <el-button link type="danger" @click="handleDeleteAutomation(row)">删除</el-button>
+              </template>
+            </el-table-column>
+            <template #empty>
+              <div class="empty-tip">暂无自动化规则</div>
+            </template>
+          </el-table>
+          <div class="table-toolbar">
+            <el-button type="primary" :icon="Plus" :disabled="!projectId" @click="openAddAutomation">新建自动化规则</el-button>
+          </div>
+        </el-tab-pane>
+
+        <!-- ============ Webhook（任务组 7.5） ============ -->
+        <el-tab-pane label="Webhook" name="webhook">
+          <el-table v-loading="webhookLoading" :data="webhookRows" border>
+            <el-table-column label="推送地址" prop="url" min-width="240" show-overflow-tooltip />
+            <el-table-column label="订阅事件" width="200" align="center">
+              <template #default="{ row }">
+                <el-tag v-for="e in (row.events || '').split(',').filter(Boolean)" :key="e" size="small" style="margin-right: 4px">{{ eventLabel(e) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="签名密钥" width="130" align="center">
+              <template #default="{ row }">
+                <span>{{ row.secret ? '已设置' : '未设置' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="启用" width="90" align="center">
+              <template #default="{ row }">
+                <el-switch :model-value="row.enabled === 1" @change="toggleWebhook(row, $event)" />
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="170" fixed="right" align="center">
+              <template #default="{ row }">
+                <el-button link type="primary" @click="openLogs(row)">投递日志</el-button>
+                <el-button link type="primary" @click="openEditWebhook(row)">编辑</el-button>
+                <el-button link type="danger" @click="handleDeleteWebhook(row)">删除</el-button>
+              </template>
+            </el-table-column>
+            <template #empty>
+              <div class="empty-tip">暂无 Webhook</div>
+            </template>
+          </el-table>
+          <div class="table-toolbar">
+            <el-button type="primary" :icon="Plus" :disabled="!projectId" @click="openAddWebhook">注册 Webhook</el-button>
+          </div>
+        </el-tab-pane>
+      </el-tabs>
     </el-card>
 
     <!-- 新建/编辑字段 -->
@@ -154,6 +275,161 @@
         <el-button type="primary" :loading="submitting" @click="submitBindings">确 定</el-button>
       </template>
     </el-dialog>
+
+    <!-- 新建/编辑转迁规则 -->
+    <el-dialog v-model="transitionOpen" :title="transitionForm.transitionId ? '编辑转迁规则' : '新建转迁规则'" width="640px" append-to-body destroy-on-close>
+      <el-form ref="transitionRef" :model="transitionForm" :rules="transitionRules" label-width="110px">
+        <el-form-item label="名称" prop="name">
+          <el-input v-model="transitionForm.name" placeholder="如 开始处理 / 完成" />
+        </el-form-item>
+        <el-form-item label="起始状态" prop="fromStatusId">
+          <el-select v-model="transitionForm.fromStatusId" style="width: 100%" placeholder="转迁前的状态">
+            <el-option v-for="s in statuses" :key="s.statusId" :label="s.name" :value="s.statusId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="目标状态" prop="toStatusId">
+          <el-select v-model="transitionForm.toStatusId" style="width: 100%" placeholder="转迁后的状态">
+            <el-option v-for="s in statuses" :key="s.statusId" :label="s.name" :value="s.statusId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="允许角色">
+          <el-select v-model="transitionForm.allowedRoleList" multiple clearable placeholder="不限（全部角色可执行）" style="width: 100%">
+            <el-option label="项目管理员" value="ADMIN" />
+            <el-option label="项目成员" value="MEMBER" />
+            <el-option label="访客" value="GUEST" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="条件表达式">
+          <el-input v-model="transitionForm.conditionExpr" placeholder="如 priority = HIGH and assignee IS NOT EMPTY" />
+          <div class="form-tip">白名单字段：priority/assignee/reporter/status/issue_type/title/epic/component；运算符：= / != / IS [NOT] EMPTY；仅支持 and 连接</div>
+        </el-form-item>
+        <el-form-item label="必填字段">
+          <el-select v-model="transitionForm.requiredFieldList_" multiple clearable placeholder="转迁前必须已填写的字段" style="width: 100%">
+            <el-option v-for="k in requiredFieldOptions" :key="k.value" :label="k.label" :value="k.value" />
+          </el-select>
+          <div class="form-tip">未填写时转迁被拒并提示"请先填写必填字段：X"（经办人提示"请先指派经办人"）</div>
+        </el-form-item>
+        <el-form-item label="绑定工作流">
+          <el-select v-model="transitionForm.workflowDefId" clearable placeholder="转迁成功后异步触发（可空）" style="width: 100%">
+            <el-option v-for="d in publishedDefs" :key="d.defId" :label="`${d.defName}（#${d.defId}）`" :value="d.defId" />
+          </el-select>
+          <div class="form-tip">仅已发布流程可选；实例以业务单号 JIRA-ISSUE-{issueId} 追溯，失败仅记通知不回滚转迁</div>
+        </el-form-item>
+        <el-form-item label="排序">
+          <el-input-number v-model="transitionForm.sort" :min="0" style="width: 100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="transitionOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitTransition">确 定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 新建/编辑自动化规则 -->
+    <el-dialog v-model="automationOpen" :title="automationForm.ruleId ? '编辑自动化规则' : '新建自动化规则'" width="640px" append-to-body destroy-on-close>
+      <el-form ref="automationRef" :model="automationForm" :rules="automationRules" label-width="110px">
+        <el-form-item label="名称" prop="name">
+          <el-input v-model="automationForm.name" placeholder="如 指派即转迁" />
+        </el-form-item>
+        <el-form-item label="触发器" prop="trigger">
+          <el-select v-model="automationForm.trigger" style="width: 100%">
+            <el-option label="Issue 创建" value="CREATED" />
+            <el-option label="状态转迁" value="TRANSITIONED" />
+            <el-option label="指派变更" value="ASSIGNED" />
+            <el-option label="评论添加" value="COMMENTED" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="触发条件">
+          <el-select v-model="automationForm.condField" clearable placeholder="字段（可空）" style="width: 150px">
+            <el-option v-for="f in conditionFieldOptions" :key="f" :label="f" :value="f" />
+          </el-select>
+          <el-select v-model="automationForm.condOperator" clearable placeholder="运算符" style="width: 130px; margin-left: 8px">
+            <el-option label="等于" value="=" />
+            <el-option label="不等于" value="!=" />
+            <el-option label="为空" value="EMPTY" />
+            <el-option label="非空" value="NOT_EMPTY" />
+          </el-select>
+          <el-input v-if="automationForm.condOperator !== 'EMPTY' && automationForm.condOperator !== 'NOT_EMPTY'" v-model="automationForm.condValue" placeholder="值" style="width: 170px; margin-left: 8px" />
+          <div class="form-tip">条件不填则对所有触发事件执行动作</div>
+        </el-form-item>
+        <el-form-item label="动作" required>
+          <el-select v-model="automationForm.action" style="width: 100%" @change="onActionChange">
+            <el-option label="设置字段值" value="SET_FIELD" />
+            <el-option label="转迁状态" value="TRANSITION" />
+            <el-option label="发送通知" value="NOTIFY" />
+            <el-option label="调用 Webhook" value="WEBHOOK" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="automationForm.action === 'SET_FIELD'" label="字段 / 值">
+          <el-select v-model="automationForm.actionField" style="width: 170px">
+            <el-option v-for="f in setFieldOptions" :key="f.value" :label="f.label" :value="f.value" />
+          </el-select>
+          <el-input v-model="automationForm.actionValue" placeholder="值" style="width: 260px; margin-left: 8px" />
+        </el-form-item>
+        <el-form-item v-else-if="automationForm.action === 'TRANSITION'" label="目标状态">
+          <el-select v-model="automationForm.actionStatusId" style="width: 100%">
+            <el-option v-for="s in statuses" :key="s.statusId" :label="s.name" :value="s.statusId" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-else-if="automationForm.action === 'NOTIFY'" label="通知内容">
+          <el-input v-model="automationForm.actionContent" placeholder="通知给关注者与直接相关人" />
+        </el-form-item>
+        <el-form-item label="启用">
+          <el-switch v-model="automationForm.enabled" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="automationOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitAutomation">确 定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 新建/编辑 Webhook -->
+    <el-dialog v-model="webhookOpen" :title="webhookForm.webhookId ? '编辑 Webhook' : '注册 Webhook'" width="620px" append-to-body destroy-on-close>
+      <el-form ref="webhookRef" :model="webhookForm" :rules="webhookRules" label-width="110px">
+        <el-form-item label="推送地址" prop="url">
+          <el-input v-model="webhookForm.url" placeholder="http://receiver.example/hook" />
+        </el-form-item>
+        <el-form-item label="签名密钥">
+          <el-input v-model="webhookForm.secret" placeholder="用于 HMAC-SHA256 签名（可空）" show-password />
+        </el-form-item>
+        <el-form-item label="订阅事件" prop="eventList">
+          <el-select v-model="webhookForm.eventList" multiple placeholder="选择要推送的事件" style="width: 100%">
+            <el-option label="Issue 创建" value="CREATED" />
+            <el-option label="状态转迁" value="TRANSITIONED" />
+            <el-option label="指派变更" value="ASSIGNED" />
+            <el-option label="评论添加" value="COMMENTED" />
+          </el-select>
+          <div class="form-tip">POST JSON 推送（事件类型 / Issue 编号 / 变更摘要），签名头 X-Jira-Signature；失败重试后记入投递日志</div>
+        </el-form-item>
+        <el-form-item label="启用">
+          <el-switch v-model="webhookForm.enabled" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="webhookOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitWebhook">确 定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 投递日志 -->
+    <el-dialog v-model="logOpen" title="Webhook 投递日志" width="760px" append-to-body>
+      <el-table :data="logRows" border size="small">
+        <el-table-column label="事件" width="110" align="center">
+          <template #default="{ row }">
+            <el-tag size="small">{{ eventLabel(row.event) }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="状态" width="90" align="center">
+          <template #default="{ row }">
+            <el-tag size="small" :type="row.status === 'SUCCESS' ? 'success' : 'danger'">{{ row.status === 'SUCCESS' ? '成功' : '失败' }}</el-tag>
+          </template>
+        </el-table-column>
+        <el-table-column label="重试次数" prop="retryCount" width="90" align="center" />
+        <el-table-column label="最后错误" prop="lastError" min-width="130" show-overflow-tooltip />
+        <el-table-column label="时间" prop="createTime" width="170" />
+      </el-table>
+    </el-dialog>
   </div>
 </template>
 
@@ -163,18 +439,22 @@ import { ElMessage, ElMessageBox } from 'element-plus'
 import { Plus, Refresh, Delete } from '@element-plus/icons-vue'
 import {
   listFields, addField, editField, delField,
-  addFieldOption, editFieldOption, delFieldOption, saveFieldBindings
+  addFieldOption, editFieldOption, delFieldOption, saveFieldBindings,
+  listTransitions, addTransition, editTransition, delTransition,
+  listAutomation, addAutomation, editAutomation, enableAutomation, delAutomation,
+  listWebhooks, addWebhook, editWebhook, enableWebhook, delWebhook, webhookLogs
 } from '@/api/jira'
 import { allProjects, projectMembers, issueOptions } from '@/api/jira'
+import { listDefs } from '@/api/workflow'
 
-const loading = ref(false)
 const submitting = ref(false)
 const projects = ref([])
 const projectId = ref(undefined)
-const rows = ref([])
+const activeTab = ref('field')
 const memberOptions = ref([])
 const issueTypes = ref([])
-const currentField = ref(null)
+const statuses = ref([])
+const publishedDefs = ref([])
 
 const typeOptions = [
   { label: '文本', value: 'TEXT' },
@@ -183,6 +463,33 @@ const typeOptions = [
   { label: '单选', value: 'SELECT' },
   { label: '多选', value: 'MULTI_SELECT' },
   { label: '人员', value: 'USER' }
+]
+
+const requiredFieldOptions = [
+  { label: '经办人', value: 'assignee_id' },
+  { label: '优先级', value: 'priority' },
+  { label: '标题', value: 'title' },
+  { label: '描述', value: 'description' },
+  { label: '截止日期', value: 'due_date' },
+  { label: '开始日期', value: 'start_date' },
+  { label: '预估工时', value: 'estimate_hours' },
+  { label: '标签', value: 'label_ids' },
+  { label: '组件', value: 'component_id' },
+  { label: 'Epic', value: 'epic_id' },
+  { label: 'Sprint', value: 'sprint_id' },
+  { label: '修复版本', value: 'fix_version_ids' },
+  { label: '影响版本', value: 'affected_version_ids' }
+]
+
+const conditionFieldOptions = ['priority', 'assignee', 'reporter', 'status', 'issue_type', 'title', 'epic', 'component']
+const setFieldOptions = [
+  { label: '优先级', value: 'priority' },
+  { label: '经办人ID', value: 'assignee_id' },
+  { label: '标题', value: 'title' },
+  { label: 'Epic ID', value: 'epic_id' },
+  { label: 'Sprint ID', value: 'sprint_id' },
+  { label: '组件 ID', value: 'component_id' },
+  { label: '标签ID串', value: 'label_ids' }
 ]
 
 function typeLabel(t) {
@@ -195,38 +502,36 @@ function boundTypeNames(row) {
   const map = new Map((issueTypes.value || []).map((t) => [t.typeId, t.name]))
   return (row.bindings || []).filter((b) => b.projectId === projectId.value).map((b) => map.get(b.issueTypeId) || b.issueTypeId)
 }
-
-/* ------------------------------ 字段列表 ------------------------------ */
-
-function fetchFields() {
-  loading.value = true
-  listFields(projectId.value ? { projectId: projectId.value } : {})
-    .then((res) => {
-      rows.value = res || []
-    })
-    .finally(() => {
-      loading.value = false
-    })
+function roleLabels(roles) {
+  return roles.split(',').filter(Boolean).map((r) => ({ ADMIN: '项目管理员', MEMBER: '项目成员', GUEST: '访客' }[r] || r)).join('/')
 }
-function onProjectChange() {
-  fetchFields()
-  if (projectId.value) {
-    issueOptions(projectId.value)
-      .then((res) => { issueTypes.value = res?.types || [] })
-      .catch(() => { issueTypes.value = [] })
-    projectMembers(projectId.value)
-      .then((res) => { memberOptions.value = res || [] })
-      .catch(() => { memberOptions.value = [] })
-  } else {
-    issueTypes.value = []
-    memberOptions.value = []
+function triggerLabel(t) {
+  return { CREATED: 'Issue 创建', TRANSITIONED: '状态转迁', ASSIGNED: '指派变更', COMMENTED: '评论添加' }[t] || t
+}
+function triggerTag(t) {
+  return { CREATED: 'info', TRANSITIONED: 'primary', ASSIGNED: 'warning', COMMENTED: 'success' }[t] || 'info'
+}
+function eventLabel(e) {
+  return { CREATED: '创建', TRANSITIONED: '转迁', ASSIGNED: '指派', COMMENTED: '评论', AUTOMATION: '自动化' }[e] || e
+}
+function requiredLabel(k) {
+  return requiredFieldOptions.find((o) => o.value === k)?.label || k
+}
+function requiredList(json) {
+  try {
+    return JSON.parse(json || '[]')
+  } catch (e) {
+    return []
   }
 }
 
-/* ------------------------------ 新建/编辑字段 ------------------------------ */
+/* ------------------------------ 字段管理 ------------------------------ */
 
+const fieldLoading = ref(false)
+const fieldRows = ref([])
 const fieldOpen = ref(false)
 const fieldRef = ref()
+const currentField = ref(null)
 const defaultFieldForm = () => ({
   fieldId: undefined,
   fieldKey: '',
@@ -244,11 +549,56 @@ const fieldRules = {
   name: [{ required: true, message: '字段名称不能为空', trigger: 'blur' }],
   fieldType: [{ required: true, message: '请选择类型', trigger: 'change' }]
 }
-function openAdd() {
+
+function fetchFields() {
+  fieldLoading.value = true
+  listFields(projectId.value ? { projectId: projectId.value } : {})
+    .then((res) => {
+      fieldRows.value = res || []
+    })
+    .finally(() => {
+      fieldLoading.value = false
+    })
+}
+function onProjectChange() {
+  reloadActiveTab()
+  if (projectId.value) {
+    issueOptions(projectId.value)
+      .then((res) => {
+        issueTypes.value = res?.types || []
+        statuses.value = res?.statuses || []
+      })
+      .catch(() => {
+        issueTypes.value = []
+        statuses.value = []
+      })
+    projectMembers(projectId.value)
+      .then((res) => { memberOptions.value = res || [] })
+      .catch(() => { memberOptions.value = [] })
+    listDefs({ pageSize: 100, pageNum: 1 })
+      .then((res) => {
+        const rows = res?.rows || res || []
+        publishedDefs.value = rows.filter((d) => d.status === 1)
+      })
+      .catch(() => { publishedDefs.value = [] })
+  } else {
+    issueTypes.value = []
+    statuses.value = []
+    memberOptions.value = []
+    publishedDefs.value = []
+  }
+}
+function reloadActiveTab() {
+  if (activeTab.value === 'field') fetchFields()
+  if (activeTab.value === 'transition') fetchTransitions()
+  if (activeTab.value === 'automation') fetchAutomation()
+  if (activeTab.value === 'webhook') fetchWebhooks()
+}
+function openAddField() {
   fieldForm_.value = defaultFieldForm()
   fieldOpen.value = true
 }
-function openEdit(row) {
+function openEditField(row) {
   fieldForm_.value = {
     fieldId: row.fieldId,
     fieldKey: row.fieldKey,
@@ -265,7 +615,6 @@ function submitField() {
     submitting.value = true
     const data = { ...fieldForm_.value }
     if (data.fieldId) {
-      // 编辑：仅名称/说明可改（键与类型不可变，选项走选项管理）
       editField({ fieldId: data.fieldId, name: data.name, description: data.description })
         .then(() => {
           ElMessage.success('已保存')
@@ -293,7 +642,7 @@ function toggleEnabled(row) {
       row.enabled = row.enabled === 1 ? 0 : 1
     })
 }
-function handleDelete(row) {
+function handleDeleteField(row) {
   ElMessageBox.confirm(`确认删除字段「${row.name}」？其全部值与绑定关系将一并删除。`, '警告', { type: 'warning' }).then(() => {
     delField(row.fieldId).then(() => {
       ElMessage.success('删除成功')
@@ -302,8 +651,7 @@ function handleDelete(row) {
   })
 }
 
-/* ------------------------------ 选项管理 ------------------------------ */
-
+/* 选项管理 */
 const optionOpen = ref(false)
 const newOptionValue = ref('')
 function openOptions(row) {
@@ -357,8 +705,7 @@ function removeOption(row) {
     .catch(() => { /* 被引用时后端拒绝并提示受影响数量 */ })
 }
 
-/* ------------------------------ 类型绑定 ------------------------------ */
-
+/* 类型绑定 */
 const bindingOpen = ref(false)
 const bindingRows = ref([])
 function openBindings(row) {
@@ -405,6 +752,346 @@ function submitBindings() {
     .finally(() => { submitting.value = false })
 }
 
+/* ------------------------------ 转迁规则 ------------------------------ */
+
+const transitionLoading = ref(false)
+const transitionRows = ref([])
+const transitionOpen = ref(false)
+const transitionRef = ref()
+const defaultTransitionForm = () => ({
+  transitionId: undefined,
+  projectId: undefined,
+  name: '',
+  fromStatusId: undefined,
+  toStatusId: undefined,
+  allowedRoleList: [],
+  conditionExpr: '',
+  requiredFieldList_: [],
+  workflowDefId: undefined,
+  sort: 0
+})
+const transitionForm = ref(defaultTransitionForm())
+const transitionRules = {
+  name: [{ required: true, message: '名称不能为空', trigger: 'blur' }],
+  fromStatusId: [{ required: true, message: '请选择起始状态', trigger: 'change' }],
+  toStatusId: [{ required: true, message: '请选择目标状态', trigger: 'change' }]
+}
+
+function fetchTransitions() {
+  if (!projectId.value) {
+    transitionRows.value = []
+    return
+  }
+  transitionLoading.value = true
+  listTransitions(projectId.value)
+    .then((res) => { transitionRows.value = res || [] })
+    .finally(() => { transitionLoading.value = false })
+}
+function openAddTransition() {
+  transitionForm.value = { ...defaultTransitionForm(), projectId: projectId.value }
+  transitionOpen.value = true
+}
+function openEditTransition(row) {
+  transitionForm.value = {
+    transitionId: row.transitionId,
+    projectId: row.projectId,
+    name: row.name,
+    fromStatusId: row.fromStatusId,
+    toStatusId: row.toStatusId,
+    allowedRoleList: (row.allowedRoles || '').split(',').filter(Boolean),
+    conditionExpr: row.conditionExpr || '',
+    requiredFieldList_: requiredList(row.requiredFields),
+    workflowDefId: row.workflowDefId || undefined,
+    sort: row.sort || 0
+  }
+  transitionOpen.value = true
+}
+function submitTransition() {
+  transitionRef.value.validate((valid) => {
+    if (!valid) return
+    submitting.value = true
+    const f = transitionForm.value
+    const data = {
+      transitionId: f.transitionId,
+      projectId: f.projectId || projectId.value,
+      name: f.name,
+      fromStatusId: f.fromStatusId,
+      toStatusId: f.toStatusId,
+      allowedRoles: (f.allowedRoleList || []).join(','),
+      conditionExpr: f.conditionExpr || '',
+      requiredFields: JSON.stringify(f.requiredFieldList_ || []),
+      workflowDefId: f.workflowDefId || null,
+      sort: f.sort || 0
+    }
+    const api = data.transitionId ? editTransition(data) : addTransition(data)
+    api
+      .then(() => {
+        ElMessage.success(data.transitionId ? '已保存' : '新增成功')
+        transitionOpen.value = false
+        fetchTransitions()
+      })
+      .finally(() => { submitting.value = false })
+  })
+}
+function handleDeleteTransition(row) {
+  ElMessageBox.confirm(`确认删除转迁规则「${row.name}」？删除后该起止状态间转迁将被拒绝。`, '警告', { type: 'warning' }).then(() => {
+    delTransition(row.transitionId).then(() => {
+      ElMessage.success('删除成功')
+      fetchTransitions()
+    })
+  })
+}
+
+/* ------------------------------ 自动化规则 ------------------------------ */
+
+const automationLoading = ref(false)
+const automationRows = ref([])
+const automationOpen = ref(false)
+const automationRef = ref()
+const defaultAutomationForm = () => ({
+  ruleId: undefined,
+  projectId: undefined,
+  name: '',
+  trigger: 'ASSIGNED',
+  condField: undefined,
+  condOperator: undefined,
+  condValue: '',
+  action: 'TRANSITION',
+  actionField: 'priority',
+  actionValue: '',
+  actionStatusId: undefined,
+  actionContent: '',
+  enabled: true
+})
+const automationForm = ref(defaultAutomationForm())
+const automationRules = {
+  name: [{ required: true, message: '规则名称不能为空', trigger: 'blur' }],
+  trigger: [{ required: true, message: '请选择触发器', trigger: 'change' }]
+}
+
+function fetchAutomation() {
+  if (!projectId.value) {
+    automationRows.value = []
+    return
+  }
+  automationLoading.value = true
+  listAutomation(projectId.value)
+    .then((res) => { automationRows.value = res || [] })
+    .finally(() => { automationLoading.value = false })
+}
+function openAddAutomation() {
+  automationForm.value = { ...defaultAutomationForm(), projectId: projectId.value }
+  automationOpen.value = true
+}
+function openEditAutomation(row) {
+  const a = {}
+  const action = {}
+  try {
+    Object.assign(action, JSON.parse(row.actionJson || '{}'))
+  } catch (e) { /* 忽略 */ }
+  a.action = action.action || 'TRANSITION'
+  a.actionField = action.field || 'priority'
+  a.actionValue = action.value || ''
+  a.actionStatusId = action.statusId
+  a.actionContent = action.content || ''
+  const cond = {}
+  const c = {}
+  try {
+    const parsed = JSON.parse(row.conditionJson || '{}')
+    if (parsed.conditions && parsed.conditions.length) Object.assign(c, parsed.conditions[0])
+  } catch (e) { /* 忽略 */ }
+  a.condField = c.field
+  a.condOperator = c.operator
+  a.condValue = c.value || ''
+  automationForm.value = {
+    ruleId: row.ruleId,
+    projectId: row.projectId,
+    name: row.name,
+    trigger: row.trigger,
+    ...a,
+    enabled: row.enabled === 1
+  }
+  automationOpen.value = true
+}
+function onActionChange() { /* 切换动作类型时重置参数由弹窗销毁重建 */ }
+
+function buildConditionJson() {
+  const f = automationForm.value
+  if (!f.condField || !f.condOperator) return ''
+  const cond = { field: f.condField, operator: f.condOperator }
+  if (f.condOperator !== 'EMPTY' && f.condOperator !== 'NOT_EMPTY') {
+    if (!f.condValue) {
+      ElMessage.warning('请填写条件值')
+      return null
+    }
+    cond.value = f.condValue
+  }
+  return JSON.stringify({ conditions: [cond] })
+}
+
+function buildActionJson() {
+  const f = automationForm.value
+  switch (f.action) {
+    case 'SET_FIELD': {
+      if (!f.actionField || f.actionValue === '') {
+        ElMessage.warning('请填写动作字段与值')
+        return null
+      }
+      return JSON.stringify({ action: 'SET_FIELD', field: f.actionField, value: String(f.actionValue) })
+    }
+    case 'TRANSITION': {
+      if (!f.actionStatusId) {
+        ElMessage.warning('请选择目标状态')
+        return null
+      }
+      return JSON.stringify({ action: 'TRANSITION', statusId: f.actionStatusId })
+    }
+    case 'NOTIFY':
+      return JSON.stringify({ action: 'NOTIFY', content: f.actionContent || '' })
+    case 'WEBHOOK':
+      return JSON.stringify({ action: 'WEBHOOK' })
+    default:
+      return null
+  }
+}
+
+function submitAutomation() {
+  automationRef.value.validate((valid) => {
+    if (!valid) return
+    const conditionJson = buildConditionJson()
+    if (conditionJson === null) return
+    const actionJson = buildActionJson()
+    if (actionJson === null) return
+    submitting.value = true
+    const f = automationForm.value
+    const data = {
+      ruleId: f.ruleId,
+      projectId: f.projectId || projectId.value,
+      name: f.name,
+      trigger: f.trigger,
+      conditionJson,
+      actionJson,
+      enabled: f.enabled ? 1 : 0
+    }
+    const api = data.ruleId ? editAutomation(data) : addAutomation(data)
+    api
+      .then(() => {
+        ElMessage.success(data.ruleId ? '已保存' : '新增成功')
+        automationOpen.value = false
+        fetchAutomation()
+      })
+      .finally(() => { submitting.value = false })
+  })
+}
+function toggleAutomation(row, enabled) {
+  enableAutomation(row.ruleId, enabled).then(() => {
+    row.enabled = enabled ? 1 : 0
+    ElMessage.success(enabled ? '已启用' : '已停用')
+  })
+}
+function handleDeleteAutomation(row) {
+  ElMessageBox.confirm(`确认删除自动化规则「${row.name}」？`, '警告', { type: 'warning' }).then(() => {
+    delAutomation(row.ruleId).then(() => {
+      ElMessage.success('删除成功')
+      fetchAutomation()
+    })
+  })
+}
+
+/* ------------------------------ Webhook ------------------------------ */
+
+const webhookLoading = ref(false)
+const webhookRows = ref([])
+const webhookOpen = ref(false)
+const webhookRef = ref()
+const logOpen = ref(false)
+const logRows = ref([])
+const defaultWebhookForm = () => ({
+  webhookId: undefined,
+  projectId: undefined,
+  url: '',
+  secret: '',
+  eventList: [],
+  enabled: true
+})
+const webhookForm = ref(defaultWebhookForm())
+const webhookRules = {
+  url: [
+    { required: true, message: '推送地址不能为空', trigger: 'blur' },
+    { pattern: /^https?:\/\//, message: '必须以 http:// 或 https:// 开头', trigger: 'blur' }
+  ],
+  eventList: [{ required: true, type: 'array', message: '请选择订阅事件', trigger: 'change' }]
+}
+
+function fetchWebhooks() {
+  if (!projectId.value) {
+    webhookRows.value = []
+    return
+  }
+  webhookLoading.value = true
+  listWebhooks(projectId.value)
+    .then((res) => { webhookRows.value = res || [] })
+    .finally(() => { webhookLoading.value = false })
+}
+function openAddWebhook() {
+  webhookForm.value = { ...defaultWebhookForm(), projectId: projectId.value }
+  webhookOpen.value = true
+}
+function openEditWebhook(row) {
+  webhookForm.value = {
+    webhookId: row.webhookId,
+    projectId: row.projectId,
+    url: row.url,
+    secret: row.secret || '',
+    eventList: (row.events || '').split(',').filter(Boolean),
+    enabled: row.enabled === 1
+  }
+  webhookOpen.value = true
+}
+function submitWebhook() {
+  webhookRef.value.validate((valid) => {
+    if (!valid) return
+    submitting.value = true
+    const f = webhookForm.value
+    const data = {
+      webhookId: f.webhookId,
+      projectId: f.projectId || projectId.value,
+      url: f.url,
+      secret: f.secret,
+      events: (f.eventList || []).join(','),
+      enabled: f.enabled ? 1 : 0
+    }
+    const api = data.webhookId ? editWebhook(data) : addWebhook(data)
+    api
+      .then(() => {
+        ElMessage.success(data.webhookId ? '已保存' : '注册成功')
+        webhookOpen.value = false
+        fetchWebhooks()
+      })
+      .finally(() => { submitting.value = false })
+  })
+}
+function toggleWebhook(row, enabled) {
+  enableWebhook(row.webhookId, enabled).then(() => {
+    row.enabled = enabled ? 1 : 0
+    ElMessage.success(enabled ? '已启用' : '已停用')
+  })
+}
+function handleDeleteWebhook(row) {
+  ElMessageBox.confirm(`确认删除 Webhook「${row.url}」？`, '警告', { type: 'warning' }).then(() => {
+    delWebhook(row.webhookId).then(() => {
+      ElMessage.success('删除成功')
+      fetchWebhooks()
+    })
+  })
+}
+function openLogs(row) {
+  webhookLogs(row.webhookId).then((res) => {
+    logRows.value = res || []
+    logOpen.value = true
+  })
+}
+
 onMounted(() => {
   allProjects().then((res) => {
     projects.value = res || []
@@ -412,3 +1099,18 @@ onMounted(() => {
   fetchFields()
 })
 </script>
+
+<style scoped>
+.form-tip {
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.6;
+  margin-top: 4px;
+  width: 100%;
+}
+.empty-tip {
+  color: #909399;
+  font-size: 13px;
+  padding: 8px 0;
+}
+</style>

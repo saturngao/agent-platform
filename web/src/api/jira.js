@@ -387,3 +387,93 @@ export function moveBoardCard(issueId, columnId, prevIssueId, nextIssueId) {
 export function epicStat(projectId) {
   return http.get('/jira/epic/stat', { projectId })
 }
+
+/* ------------------------- 状态流转与自动化（任务组 7） ------------------------- */
+//   转迁规则 /jira/transition    GET 列表?projectId= / GET available?issueId= / POST / PUT / DELETE /{ids}
+//   转迁执行   /jira/issue/transition  PUT（补填必填字段）/ PUT /jira/issue/transition/bulk
+//   变更历史 /jira/issue/history/{issueId}
+//   自动化   /jira/automation     GET 列表?projectId= / POST / PUT / PUT enable/{id}/{0|1} / DELETE /{ids}
+//   Webhook /jira/webhook        GET 列表?projectId= / GET log?webhookId= / POST / PUT / PUT enable / DELETE /{ids}
+
+// GET /jira/transition?projectId= -> [{transitionId,projectId,fromStatusId,toStatusId,name,allowedRoles,conditionExpr,requiredFields,workflowDefId,fromStatusName,toStatusName}]
+export function listTransitions(projectId) {
+  return http.get('/jira/transition', { projectId })
+}
+
+// GET /jira/transition/available?issueId= -> 按当前状态可用转迁（含 requiredFieldList）
+export function availableTransitions(issueId) {
+  return http.get('/jira/transition/available', { issueId })
+}
+
+export function addTransition(data) {
+  return http.post('/jira/transition', data)
+}
+
+export function editTransition(data) {
+  return http.put('/jira/transition', data)
+}
+
+export function delTransition(ids) {
+  return http.del(`/jira/transition/${ids}`)
+}
+
+// PUT /jira/issue/transition  body {issueId, statusId, ...补填必填字段}（校验链失败回弹提示）
+export function executeTransition(data) {
+  return http.put('/jira/issue/transition', data)
+}
+
+// PUT /jira/issue/transition/bulk  body {issueIds, toStatusId}（聚合一条通知，任一失败整体回滚）
+export function bulkTransition(issueIds, toStatusId) {
+  return http.put('/jira/issue/transition/bulk', { issueIds, toStatusId })
+}
+
+// GET /jira/issue/history/{issueId} -> [{historyId,fieldName,oldValue,newValue,operator,source,sourceLabel,createTime}]
+export function issueHistory(issueId) {
+  return http.get(`/jira/issue/history/${issueId}`)
+}
+
+// 自动化规则
+export function listAutomation(projectId) {
+  return http.get('/jira/automation', { projectId })
+}
+
+export function addAutomation(data) {
+  return http.post('/jira/automation', data)
+}
+
+export function editAutomation(data) {
+  return http.put('/jira/automation', data)
+}
+
+export function enableAutomation(ruleId, enabled) {
+  return http.put(`/jira/automation/enable/${ruleId}/${enabled ? 1 : 0}`)
+}
+
+export function delAutomation(ids) {
+  return http.del(`/jira/automation/${ids}`)
+}
+
+// Webhook
+export function listWebhooks(projectId) {
+  return http.get('/jira/webhook', { projectId })
+}
+
+export function webhookLogs(webhookId) {
+  return http.get('/jira/webhook/log', { webhookId })
+}
+
+export function addWebhook(data) {
+  return http.post('/jira/webhook', data)
+}
+
+export function editWebhook(data) {
+  return http.put('/jira/webhook', data)
+}
+
+export function enableWebhook(webhookId, enabled) {
+  return http.put(`/jira/webhook/enable/${webhookId}/${enabled ? 1 : 0}`)
+}
+
+export function delWebhook(ids) {
+  return http.del(`/jira/webhook/${ids}`)
+}

@@ -4,6 +4,9 @@ import cn.hutool.core.collection.CollUtil;
 import cn.hutool.core.util.StrUtil;
 import com.aip.platform.common.BusinessException;
 import com.aip.platform.common.SecurityUtils;
+import com.aip.platform.jira.JiraConstants;
+import com.aip.platform.jira.automation.JiraAutomationService;
+import com.aip.platform.jira.automation.JiraWebhookService;
 import com.aip.platform.jira.entity.JiraComment;
 import com.aip.platform.jira.entity.JiraIssue;
 import com.aip.platform.jira.mapper.JiraCommentMapper;
@@ -36,6 +39,8 @@ public class JiraCommentServiceImpl implements IJiraCommentService {
     private final JiraCommentMapper commentMapper;
     private final JiraIssueMapper issueMapper;
     private final JiraNotifyService notifyService;
+    private final JiraAutomationService automationService;
+    private final JiraWebhookService webhookService;
 
     @Override
     public List<JiraComment> selectByIssue(Long issueId) {
@@ -69,6 +74,15 @@ public class JiraCommentServiceImpl implements IJiraCommentService {
         String summary = summarize(content);
         notifyService.notifyMentioned(issue, mentionedIds, summary);
         notifyService.notifyCommented(issue, summary, mentionedIds);
+
+        // 自动化 COMMENTED 触发 + webhook 评论事件推送（失败不影响评论本身）
+        try {
+            automationService.fireCommented(issue);
+            webhookService.dispatchIssueEvent(issue.getProjectId(),
+                    JiraConstants.TRIGGER_COMMENTED, issue, summary);
+        } catch (Exception e) {
+            // 触发失败不影响评论
+        }
 
         comment.setAuthorName(currentDisplayName());
         comment.setMentionNames(displayNames(mentionedIds));

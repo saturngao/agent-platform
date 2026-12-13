@@ -1,0 +1,256 @@
+package com.aip.platform.jira.automation;
+
+import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.util.StrUtil;
+import com.aip.platform.common.BusinessException;
+import com.aip.platform.common.SecurityUtils;
+import com.aip.platform.jira.JiraConstants;
+import com.aip.platform.jira.entity.JiraChangeHistory;
+import com.aip.platform.jira.entity.JiraComponent;
+import com.aip.platform.jira.entity.JiraEpic;
+import com.aip.platform.jira.entity.JiraIssue;
+import com.aip.platform.jira.entity.JiraLabel;
+import com.aip.platform.jira.entity.JiraSprint;
+import com.aip.platform.jira.entity.JiraStatus;
+import com.aip.platform.jira.mapper.JiraChangeHistoryMapper;
+import com.aip.platform.jira.mapper.JiraComponentMapper;
+import com.aip.platform.jira.mapper.JiraEpicMapper;
+import com.aip.platform.jira.mapper.JiraLabelMapper;
+import com.aip.platform.jira.mapper.JiraSprintMapper;
+import com.aip.platform.jira.mapper.JiraStatusMapper;
+import com.aip.platform.jira.service.IJiraFieldService;
+import com.aip.platform.jira.vo.JiraFieldValueVO;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.stream.Collectors;
+
+/**
+ * JIRA Issue 变更历史服务（字段级留痕，design D2 jira_change_history）
+ *
+ * <p>状态/经办人/优先级/标题/描述/标签/组件/Epic/Sprint/版本/自定义字段变更时写
+ * old_value/new_value（展示值）/operator/source(LIST/BOARD/BULK/AUTOMATION/IMPORT)。</p>
+ */
+@Service
+@RequiredArgsConstructor
+public class JiraChangeHistoryService {
+
+    private static final int VALUE_MAX = 2000;
+
+    /** 优先级展示标签（历史值用中文，spec：优先级：中 → 高） */
+    private static final Map<String, String> PRIORITY_LABELS = Map.of(
+            "HIGHEST", "最高", "HIGH", "高", "MEDIUM", "中", "LOW", "低", "LOWEST", "最低");
+
+    private final JiraChangeHistoryMapper historyMapper;
+    private final JiraStatusMapper statusMapper;
+    private final JiraEpicMapper epicMapper;
+    private final JiraComponentMapper componentMapper;
+    private final JiraLabelMapper labelMapper;
+    private final JiraSprintMapper sprintMapper;
+    private final IJiraFieldService fieldService;
+
+    /**
+     * Issue 变更历史（时间倒序）
+     */
+    public List<JiraChangeHistory> selectByIssue(Long issueId) {
+        if (issueId == null) {
+            throw new BusinessException("Issue ID 不能为空");
+        }
+        List<JiraChangeHistory> rows = historyMapper.selectByIssue(issueId);
+        for (JiraChangeHistory row : rows) {
+            row.setSourceLabel(JiraConstants.SOURCE_LABELS.getOrDefault(row.getSource(), row.getSource()));
+        }
+        return rows;
+    }
+
+    /**
+     * 记录一次 Issue 更新的字段级变更（db 为库中旧值，patch 为本次提交的非空字段，
+     * customBefore 为更新前自定义字段快照，更新后值内部重查）
+     *
+     * @param source 变更来源：LIST/BOARD/BULK/AUTOMATION/IMPORT
+     */
+    public void recordIssueChanges(JiraIssue db, JiraIssue patch, List<JiraFieldValueVO> customBefore,
+                                   String source) {
+        List<JiraChangeHistory> changes = new ArrayList<>();
+        String operator = StrUtil.blankToDefault(SecurityUtils.getUsername(), "system");
+
+        // 状态
+        if (patch.getStatusId() != null && !patch.getStatusId().equals(db.getStatusId())) {
+            changes.add(row(db.getIssueId(), "状态", operator, source,
+                    statusName(db.getStatusId()), statusName(patch.getStatusId())));
+        }
+        // 经办人
+        if (patch.getAssigneeId() != null && !patch.getAssigneeId().equals(db.getAssigneeId())) {
+            changes.add(row(db.getIssueId(), "经办人", operator, source,
+                    db.getAssigneeName(), StrUtil.blankToDefault(patch.getAssigneeName(), patch.getAssigneeId().toString())));
+        }
+        // 优先级
+        if (StrUtil.isNotBlank(patch.getPriority()) && !patch.getPriority().equals(db.getPriority())) {
+            changes.add(row(db.getIssueId(), "优先级", operator, source,
+                    priorityLabel(db.getPriority()), priorityLabel(patch.getPriority())));
+        }
+        // 标题
+        if (patch.getTitle() != null && !patch.getTitle().equals(db.getTitle())) {
+            changes.add(row(db.getIssueId(), "标题", operator, source, db.getTitle(), patch.getTitle()));
+        }
+        // 描述
+        if (patch.getDescription() != null && !Objects.equals(patch.getDescription(), db.getDescription())) {
+            changes.add(row(db.getIssueId(), "描述", operator, source,
+                    truncate(db.getDescription()), truncate(patch.getDescription())));
+        }
+        // 标签
+        if (patch.getLabelIds() != null && !patch.getLabelIds().equals(db.getLabelIds())) {
+            changes.add(row(db.getIssueId(), "标签", operator, source,
+                    labelNames(db.getLabelIds()), labelNames(patch.getLabelIds())));
+        }
+        // 组件
+        if (patch.getComponentId() != null && !patch.getComponentId().equals(db.getComponentId())) {
+            changes.add(row(db.getIssueId(), "组件", operator, source,
+                    componentName(db.getComponentId()), componentName(patch.getComponentId())));
+        }
+        // Epic
+        if (patch.getEpicId() != null && !patch.getEpicId().equals(db.getEpicId())) {
+            changes.add(row(db.getIssueId(), "Epic", operator, source,
+                    epicName(db.getEpicId()), epicName(patch.getEpicId())));
+        }
+        // Sprint
+        if (patch.getSprintId() != null && !patch.getSprintId().equals(db.getSprintId())) {
+            changes.add(row(db.getIssueId(), "Sprint", operator, source,
+                    sprintName(db.getSprintId()), sprintName(patch.getSprintId())));
+        }
+        // 版本（版本管理属任务组 8，先按 ID 留痕，展示名后续任务组回填）
+        if (patch.getFixVersionIds() != null && !patch.getFixVersionIds().equals(db.getFixVersionIds())) {
+            changes.add(row(db.getIssueId(), "修复版本", operator, source,
+                    db.getFixVersionIds(), patch.getFixVersionIds()));
+        }
+        if (patch.getAffectedVersionIds() != null
+                && !patch.getAffectedVersionIds().equals(db.getAffectedVersionIds())) {
+            changes.add(row(db.getIssueId(), "影响版本", operator, source,
+                    db.getAffectedVersionIds(), patch.getAffectedVersionIds()));
+        }
+
+        // 自定义字段（更新前快照 vs 更新后重查）
+        if (customBefore != null) {
+            Map<Long, JiraFieldValueVO> before = customBefore.stream()
+                    .collect(Collectors.toMap(JiraFieldValueVO::getFieldId, v -> v, (a, b) -> a));
+            for (JiraFieldValueVO after : fieldService.resolveIssueValues(db.getIssueId())) {
+                JiraFieldValueVO old = before.get(after.getFieldId());
+                String oldVal = old == null ? "" : StrUtil.blankToDefault(old.getDisplay(), old.getValue());
+                String newVal = StrUtil.blankToDefault(after.getDisplay(), after.getValue());
+                if (!Objects.equals(emptyIfBlank(oldVal), emptyIfBlank(newVal))) {
+                    changes.add(row(db.getIssueId(), after.getName() == null ? "自定义字段" : after.getName(),
+                            operator, source, oldVal, newVal));
+                }
+            }
+        }
+
+        for (JiraChangeHistory change : changes) {
+            historyMapper.insert(change);
+        }
+    }
+
+    /**
+     * 记录自动化动作失败（spec：动作失败不影响触发事件本身，失败被记录）
+     */
+    public void recordAutomationFailure(Long issueId, String ruleName, String error) {
+        JiraChangeHistory failure = new JiraChangeHistory();
+        failure.setIssueId(issueId);
+        failure.setFieldName("自动化规则");
+        failure.setOldValue(ruleName);
+        failure.setNewValue(truncate("执行失败：" + StrUtil.blankToDefault(error, "未知错误")));
+        failure.setOperator(StrUtil.blankToDefault(SecurityUtils.getUsername(), "system"));
+        failure.setSource(JiraConstants.SOURCE_AUTOMATION);
+        historyMapper.insert(failure);
+    }
+
+    // ==================== 私有辅助 ====================
+
+    private JiraChangeHistory row(Long issueId, String fieldName, String operator, String source,
+                                  String oldValue, String newValue) {
+        JiraChangeHistory history = new JiraChangeHistory();
+        history.setIssueId(issueId);
+        history.setFieldName(fieldName);
+        history.setOldValue(truncate(oldValue));
+        history.setNewValue(truncate(newValue));
+        history.setOperator(operator);
+        history.setSource(StrUtil.blankToDefault(source, JiraConstants.SOURCE_LIST));
+        return history;
+    }
+
+    private String statusName(Long statusId) {
+        if (statusId == null) {
+            return null;
+        }
+        JiraStatus status = statusMapper.selectById(statusId);
+        return status == null ? String.valueOf(statusId) : status.getName();
+    }
+
+    private String priorityLabel(String priority) {
+        return PRIORITY_LABELS.getOrDefault(priority, priority);
+    }
+
+    private String labelNames(String labelIds) {
+        if (StrUtil.isBlank(labelIds)) {
+            return null;
+        }
+        List<Long> ids = new ArrayList<>();
+        for (String s : labelIds.split(",")) {
+            try {
+                ids.add(Long.valueOf(s.trim()));
+            } catch (NumberFormatException ignored) {
+                // 非法 ID 忽略
+            }
+        }
+        if (ids.isEmpty()) {
+            return labelIds;
+        }
+        return labelMapper.selectBatchIds(ids).stream()
+                .map(JiraLabel::getName)
+                .collect(Collectors.joining(","));
+    }
+
+    private String componentName(Long componentId) {
+        if (componentId == null) {
+            return null;
+        }
+        JiraComponent component = componentMapper.selectById(componentId);
+        return component == null ? String.valueOf(componentId) : component.getName();
+    }
+
+    private String epicName(Long epicId) {
+        if (epicId == null) {
+            return null;
+        }
+        JiraEpic epic = epicMapper.selectById(epicId);
+        return epic == null ? String.valueOf(epicId) : epic.getName();
+    }
+
+    private String sprintName(Long sprintId) {
+        if (sprintId == null) {
+            return null;
+        }
+        JiraSprint sprint = sprintMapper.selectById(sprintId);
+        return sprint == null ? String.valueOf(sprintId) : sprint.getName();
+    }
+
+    private static String truncate(String s) {
+        if (s == null) {
+            return null;
+        }
+        String t = s.length() <= VALUE_MAX ? s : s.substring(0, VALUE_MAX);
+        return StrUtil.blankToDefault(t, null);
+    }
+
+    private static String emptyIfBlank(String s) {
+        return StrUtil.isBlank(s) ? "" : s.trim();
+    }
+
+    /** 供批量/看板链路复用：空集合快速返回 */
+    public boolean hasChanges(List<JiraChangeHistory> changes) {
+        return CollUtil.isNotEmpty(changes);
+    }
+}

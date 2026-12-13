@@ -7,6 +7,10 @@ import com.aip.platform.common.PageQuery;
 import com.aip.platform.common.PageResult;
 import com.aip.platform.common.SecurityUtils;
 import com.aip.platform.jira.JiraConstants;
+import com.aip.platform.jira.automation.JiraAutomationService;
+import com.aip.platform.jira.automation.JiraChangeHistoryService;
+import com.aip.platform.jira.automation.JiraTransitionService;
+import com.aip.platform.jira.automation.JiraWebhookService;
 import com.aip.platform.jira.entity.JiraComponent;
 import com.aip.platform.jira.entity.JiraEpic;
 import com.aip.platform.jira.entity.JiraIssue;
@@ -14,6 +18,7 @@ import com.aip.platform.jira.entity.JiraIssueType;
 import com.aip.platform.jira.entity.JiraLabel;
 import com.aip.platform.jira.entity.JiraProject;
 import com.aip.platform.jira.entity.JiraStatus;
+import com.aip.platform.jira.entity.JiraTransition;
 import com.aip.platform.jira.mapper.JiraComponentMapper;
 import com.aip.platform.jira.mapper.JiraEpicMapper;
 import com.aip.platform.jira.mapper.JiraIssueMapper;
@@ -66,6 +71,10 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
     private final ISysUserService userService;
     private final IJiraWatcherService watcherService;
     private final JiraNotifyService notifyService;
+    private final JiraTransitionService transitionService;
+    private final JiraChangeHistoryService historyService;
+    private final JiraAutomationService automationService;
+    private final JiraWebhookService webhookService;
 
     @Override
     public PageResult<JiraIssue> selectPage(PageQuery query, JiraIssue q) {
@@ -211,6 +220,14 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
         if (issue.getAssigneeId() != null && !issue.getAssigneeId().equals(issue.getReporterId())) {
             notifyService.notifyAssigned(issue);
         }
+        // 自动化 CREATED 触发 + webhook 事件推送（异步）
+        try {
+            automationService.fireCreated(issue);
+            webhookService.dispatchIssueEvent(issue.getProjectId(),
+                    JiraConstants.TRIGGER_CREATED, issue, "创建 Issue");
+        } catch (Exception e) {
+            // 触发失败不影响创建本身
+        }
         return issue;
     }
 
@@ -254,6 +271,18 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
         }
         resolveAssigneeName(issue);
 
+        // ==================== 转迁校验链（任务组 7：规则存在→角色→条件→必填） ====================
+        boolean statusChanged = issue.getStatusId() != null
+                && !issue.getStatusId().equals(db.getStatusId());
+        String source = StrUtil.blankToDefault(issue.getChangeSource(), JiraConstants.SOURCE_LIST);
+        boolean fromAutomation = JiraConstants.SOURCE_AUTOMATION.equals(source);
+        JiraTransition rule = null;
+        if (statusChanged) {
+            JiraIssue effective = effectiveOf(db, issue);
+            rule = transitionService.checkTransition(db.getProjectId(), db.getStatusId(),
+                    issue.getStatusId(), effective);
+        }
+
         // 编号与项目不参与更新
         issue.setIssueNo(null);
         issue.setProjectId(null);
@@ -261,25 +290,131 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
 
         // 自定义字段值：未提交的保持现值，提交的覆盖（必填/类型校验按新类型绑定）
         Long effectiveTypeId = issue.getIssueTypeId() != null ? issue.getIssueTypeId() : db.getIssueTypeId();
+        List<com.aip.platform.jira.vo.JiraFieldValueVO> customBefore = null;
+        if (issue.getFieldValues() != null && !issue.getFieldValues().isEmpty()) {
+            customBefore = fieldService.resolveIssueValues(db.getIssueId());
+        }
         fieldService.saveIssueValues(db.getIssueId(), db.getProjectId(), effectiveTypeId,
                 issue.getFieldValues());
+
+        // 字段级变更留痕（含状态/经办人/优先级/标题/描述/标签/组件/Epic/Sprint/版本/自定义字段）
+        historyService.recordIssueChanges(db, issue, customBefore, source);
 
         // 协作联动：指派变更 → 新经办人自动关注 + 指派通知；状态变更 → 转迁通知（关注者+直接相关人）
         boolean assigneeChanged = issue.getAssigneeId() != null
                 && !issue.getAssigneeId().equals(db.getAssigneeId());
-        boolean statusChanged = issue.getStatusId() != null
-                && !issue.getStatusId().equals(db.getStatusId());
         if (assigneeChanged) {
             watcherService.autoWatch(db.getIssueId(), issue.getAssigneeId());
             JiraIssue effective = loadEffective(db, issue);
             notifyService.notifyAssigned(effective);
         }
+        String fromName = null;
+        String toName = null;
         if (statusChanged) {
-            String fromName = statusName(db.getStatusId());
-            String toName = statusName(issue.getStatusId());
-            notifyService.notifyTransitioned(db, fromName, toName);
+            fromName = statusName(db.getStatusId());
+            toName = statusName(issue.getStatusId());
+            // 批量转迁由批量入口统一聚合同知（spec：批量事件一条聚合通知）
+            if (!JiraConstants.SOURCE_BULK.equals(source)) {
+                notifyService.notifyTransitioned(db, fromName, toName);
+            }
+        }
+
+        // ==================== 自动化 / webhook / 工作流触发（AUTOMATION 来源不再触发自动化，防环路） ====================
+        if (!fromAutomation) {
+            if (assigneeChanged) {
+                JiraIssue effective = loadEffective(db, issue);
+                automationService.fireAssigned(effective);
+            }
+            if (statusChanged) {
+                automationService.fireTransitioned(db, fromName, toName);
+            }
+        }
+        if (assigneeChanged) {
+            JiraIssue effective = loadEffective(db, issue);
+            webhookService.dispatchIssueEvent(db.getProjectId(),
+                    JiraConstants.TRIGGER_ASSIGNED, effective, "指派给 " + effective.getAssigneeName());
+        }
+        if (statusChanged) {
+            webhookService.dispatchIssueEvent(db.getProjectId(), JiraConstants.TRIGGER_TRANSITIONED,
+                    db, fromName + " → " + toName + "（" + JiraConstants.SOURCE_LABELS.getOrDefault(source, source) + "）");
+            // 转迁成功后异步触发绑定的工作流（bizNo=JIRA-ISSUE-{id}；失败仅记通知不回滚转迁）
+            transitionService.triggerWorkflowAsync(db, rule, toName);
         }
         return rows;
+    }
+
+    /** 合并编辑后的完整有效视图（db 为库中现值，patch 为本次提交的非空字段） */
+    private JiraIssue effectiveOf(JiraIssue db, JiraIssue patch) {
+        JiraIssue e = new JiraIssue();
+        e.setIssueId(db.getIssueId());
+        e.setIssueNo(db.getIssueNo());
+        e.setProjectId(db.getProjectId());
+        e.setIssueTypeId(patch.getIssueTypeId() != null ? patch.getIssueTypeId() : db.getIssueTypeId());
+        e.setStatusId(patch.getStatusId() != null ? patch.getStatusId() : db.getStatusId());
+        e.setTitle(patch.getTitle() != null ? patch.getTitle() : db.getTitle());
+        e.setDescription(patch.getDescription() != null ? patch.getDescription() : db.getDescription());
+        e.setEpicId(patch.getEpicId() != null ? patch.getEpicId() : db.getEpicId());
+        e.setAssigneeId(patch.getAssigneeId() != null ? patch.getAssigneeId() : db.getAssigneeId());
+        e.setAssigneeName(patch.getAssigneeName() != null ? patch.getAssigneeName() : db.getAssigneeName());
+        e.setPriority(patch.getPriority() != null ? patch.getPriority() : db.getPriority());
+        e.setLabelIds(patch.getLabelIds() != null ? patch.getLabelIds() : db.getLabelIds());
+        e.setComponentId(patch.getComponentId() != null ? patch.getComponentId() : db.getComponentId());
+        e.setSprintId(patch.getSprintId() != null ? patch.getSprintId() : db.getSprintId());
+        e.setFixVersionIds(patch.getFixVersionIds() != null ? patch.getFixVersionIds() : db.getFixVersionIds());
+        e.setAffectedVersionIds(patch.getAffectedVersionIds() != null ? patch.getAffectedVersionIds() : db.getAffectedVersionIds());
+        e.setDueDate(patch.getDueDate() != null ? patch.getDueDate() : db.getDueDate());
+        e.setStartDate(patch.getStartDate() != null ? patch.getStartDate() : db.getStartDate());
+        e.setEstimateHours(patch.getEstimateHours() != null ? patch.getEstimateHours() : db.getEstimateHours());
+        // 展示值（条件表达式取值口径）
+        e.setStatusName(db.getStatusName());
+        e.setTypeName(db.getTypeName());
+        e.setReporterName(db.getReporterName());
+        e.setEpicName(db.getEpicName());
+        e.setComponentName(db.getComponentName());
+        // 转迁提交补填的自定义字段值（必填字段校验用）
+        e.setFieldValues(patch.getFieldValues());
+        return e;
+    }
+
+    /**
+     * 批量转迁（列表批量按钮）：逐个走完整校验链（规则/角色/条件/必填），任一失败整体回滚；
+     * 成功后仅发一条聚合并转迁通知（batch_ids 列出涉及编号，spec 通知聚合场景）。
+     */
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int transitionIssues(List<Long> issueIds, Long toStatusId) {
+        if (CollUtil.isEmpty(issueIds)) {
+            throw new BusinessException("请选择要转迁的 Issue");
+        }
+        if (toStatusId == null) {
+            throw new BusinessException("目标状态不能为空");
+        }
+        List<JiraIssue> affected = new ArrayList<>();
+        String fromName = null;
+        String toName = null;
+        for (Long issueId : issueIds) {
+            JiraIssue db = requireIssue(issueId);
+            if (toStatusId.equals(db.getStatusId())) {
+                throw new BusinessException("「" + db.getIssueNo() + "」已处于目标状态");
+            }
+            JiraIssue patch = new JiraIssue();
+            patch.setIssueId(issueId);
+            patch.setStatusId(toStatusId);
+            patch.setChangeSource(JiraConstants.SOURCE_BULK);
+            updateIssue(patch);
+            affected.add(db);
+            String f = statusName(db.getStatusId());
+            if (fromName == null) {
+                fromName = f;
+            } else if (fromName != null && !fromName.equals(f)) {
+                fromName = "-";
+            }
+            toName = statusName(toStatusId);
+        }
+        if (!affected.isEmpty()) {
+            notifyService.notifyTransitionBatch(affected, fromName, StrUtil.blankToDefault(toName, "-"));
+        }
+        return affected.size();
     }
 
     @Override

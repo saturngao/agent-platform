@@ -59,6 +59,12 @@
       <div class="table-toolbar">
         <el-button type="primary" :icon="Plus" :disabled="!queryParams.projectId" @click="handleAdd">新建 Issue</el-button>
         <el-button :icon="Refresh" @click="fetchList">刷新</el-button>
+        <el-button
+          v-if="canEditIssue"
+          type="warning"
+          :disabled="!selectedIssues.length"
+          @click="openBulkTransition"
+        >批量转迁（{{ selectedIssues.length }}）</el-button>
         <el-input
           v-model="quickKeyword"
           placeholder="快速搜索：编号 / 标题 / 标签，如 NRM-12"
@@ -73,7 +79,8 @@
         </el-input>
       </div>
 
-      <el-table v-loading="loading" :data="rows" border>
+      <el-table v-loading="loading" :data="rows" border @selection-change="onSelectionChange">
+        <el-table-column v-if="canEditIssue" type="selection" width="42" align="center" />
         <el-table-column label="编号" width="110" align="center">
           <template #default="{ row }">
             <el-link type="primary" @click="openDetail(row)">{{ row.issueNo }}</el-link>
@@ -106,10 +113,11 @@
             <span :style="{ color: dueColor(row) }">{{ row.dueDate || '-' }}</span>
           </template>
         </el-table-column>
-        <el-table-column label="操作" width="160" fixed="right" align="center">
+        <el-table-column label="操作" width="220" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button link type="primary" :icon="Edit" @click="handleEdit(row)">编辑</el-button>
-            <el-button link type="danger" :icon="Delete" @click="handleDelete(row)">删除</el-button>
+            <el-button v-if="canEditIssue" link type="success" :icon="Position" @click="openTransition(row)">转迁</el-button>
+            <el-button v-if="canEditIssue" link type="primary" :icon="Edit" @click="handleEdit(row)">编辑</el-button>
+            <el-button v-if="canRemoveIssue" link type="danger" :icon="Delete" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
         <template #empty>
@@ -214,6 +222,34 @@
       </template>
     </el-dialog>
 
+    <!-- 单个转迁（按当前状态查可用转迁、补填必填字段后提交） -->
+    <TransitionDialog v-model="transitionOpen" :issue="transitionIssue" @done="onTransitionDone" />
+
+    <!-- 批量转迁 -->
+    <el-dialog v-model="bulkOpen" title="批量转迁" width="480px" append-to-body destroy-on-close>
+      <el-alert
+        type="info"
+        :closable="false"
+        show-icon
+        title="按转迁规则逐个校验（角色/条件/必填），任一失败整体回滚；成功后每人仅一条聚合通知。"
+        style="margin-bottom: 12px"
+      />
+      <el-form label-width="90px">
+        <el-form-item label="选中">
+          <span>{{ selectedIssues.length }} 个 Issue</span>
+        </el-form-item>
+        <el-form-item label="目标状态">
+          <el-select v-model="bulkToStatusId" placeholder="选择目标状态" style="width: 100%">
+            <el-option v-for="s in options.statuses" :key="s.statusId" :label="s.name" :value="s.statusId" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="bulkOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="bulkSubmitting" :disabled="!bulkToStatusId" @click="submitBulk">批量转迁</el-button>
+      </template>
+    </el-dialog>
+
     <el-dialog v-model="saveOpen" title="保存当前查询" width="520px" append-to-body destroy-on-close>
       <el-form label-width="90px">
         <el-form-item label="JQL">
@@ -237,15 +273,16 @@
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Search, Refresh, Plus, Edit, Delete, CollectionTag } from '@element-plus/icons-vue'
+import { Search, Refresh, Plus, Edit, Delete, CollectionTag, Position } from '@element-plus/icons-vue'
 import dayjs from 'dayjs'
 import { useRoute } from 'vue-router'
 import {
   listIssues, addIssue, editIssue, delIssue, issueStat, issueOptions, getIssue, fieldForm,
-  searchIssues, quickSearchIssues, listFilters, addFilter, delFilter
+  searchIssues, quickSearchIssues, listFilters, addFilter, delFilter, bulkTransition
 } from '@/api/jira'
 import { allProjects, projectMembers } from '@/api/jira'
 import CustomFieldItems from '@/views/jira/issue/components/CustomFieldItems.vue'
+import TransitionDialog from '@/views/jira/issue/components/TransitionDialog.vue'
 import router from '@/router'
 import { useUserStore } from '@/stores/modules/user'
 
@@ -297,6 +334,53 @@ function hasPerm(perms) {
 }
 const canSaveFilter = computed(() => hasPerm('jira:filter:add'))
 const canRemoveFilter = computed(() => hasPerm('jira:filter:remove'))
+const canEditIssue = computed(() => hasPerm('jira:issue:edit'))
+const canRemoveIssue = computed(() => hasPerm('jira:issue:remove'))
+
+/* ------------------------------ 转迁 / 批量转迁 ------------------------------ */
+
+const transitionOpen = ref(false)
+const transitionIssue = ref(null)
+const selectedIssues = ref([])
+const bulkOpen = ref(false)
+const bulkSubmitting = ref(false)
+const bulkToStatusId = ref(undefined)
+
+function openTransition(row) {
+  transitionIssue.value = row
+  transitionOpen.value = true
+}
+
+function onTransitionDone() {
+  fetchList()
+  fetchStat()
+}
+
+function onSelectionChange(rows) {
+  selectedIssues.value = rows || []
+}
+
+function openBulkTransition() {
+  if (!selectedIssues.value.length) {
+    ElMessage.warning('请先勾选要转迁的 Issue')
+    return
+  }
+  bulkToStatusId.value = undefined
+  bulkOpen.value = true
+}
+
+function submitBulk() {
+  if (!bulkToStatusId.value || !selectedIssues.value.length) return
+  bulkSubmitting.value = true
+  bulkTransition(selectedIssues.value.map((r) => r.issueId), bulkToStatusId.value)
+    .then((res) => {
+      ElMessage.success(`批量转迁成功：${res ?? selectedIssues.value.length} 个 Issue`)
+      bulkOpen.value = false
+      fetchList()
+      fetchStat()
+    })
+    .finally(() => { bulkSubmitting.value = false })
+}
 
 function filterLabel(f) {
   return f.shared ? `${f.name}（共享）` : f.name

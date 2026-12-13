@@ -2,9 +2,13 @@ package com.aip.platform.jira.controller;
 
 import com.aip.platform.common.PageResult;
 import com.aip.platform.common.R;
+import com.aip.platform.jira.JiraConstants;
+import com.aip.platform.jira.automation.JiraChangeHistoryService;
+import com.aip.platform.jira.entity.JiraChangeHistory;
 import com.aip.platform.jira.entity.JiraIssue;
 import com.aip.platform.jira.service.IJiraIssueService;
 import com.aip.platform.system.vo.PageParam;
+import lombok.Data;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -31,6 +35,7 @@ import java.util.Map;
 public class JiraIssueController {
 
     private final IJiraIssueService issueService;
+    private final JiraChangeHistoryService historyService;
 
     /**
      * Issue 列表（分页）
@@ -92,5 +97,43 @@ public class JiraIssueController {
     @GetMapping("/options")
     public R<Map<String, Object>> options(@RequestParam("projectId") Long projectId) {
         return R.ok(issueService.selectOptions(projectId));
+    }
+
+    /**
+     * Issue 变更历史（字段级留痕，时间倒序，不可编辑）
+     */
+    @GetMapping({"/history/{issueId}", "/history"})
+    public R<List<JiraChangeHistory>> history(@PathVariable("issueId") Long issueId) {
+        return R.ok(historyService.selectByIssue(issueId));
+    }
+
+    /**
+     * 转迁 Issue（列表/详情页转迁按钮）：弹窗补填必填字段后提交，
+     * 走 updateIssue 完整校验链（规则存在→角色→条件→必填字段）。
+     */
+    @PreAuthorize("@permissionChecker.has('jira:issue:edit')")
+    @PutMapping("/transition")
+    public R<Void> transition(@RequestBody JiraIssue issue) {
+        issue.setChangeSource(JiraConstants.SOURCE_LIST);
+        issueService.updateIssue(issue);
+        return R.ok("转迁成功");
+    }
+
+    /**
+     * 批量转迁（20 条仅 1 条聚合通知；任一校验失败整体回滚）
+     */
+    @PreAuthorize("@permissionChecker.has('jira:issue:edit')")
+    @PutMapping("/transition/bulk")
+    public R<Integer> transitionBulk(@RequestBody BulkTransitionVO vo) {
+        return R.ok(issueService.transitionIssues(vo.getIssueIds(), vo.getToStatusId()));
+    }
+
+    /**
+     * 批量转迁请求体
+     */
+    @Data
+    public static class BulkTransitionVO {
+        private List<Long> issueIds;
+        private Long toStatusId;
     }
 }

@@ -100,6 +100,73 @@ public final class JiraConstants {
     /** Issue 逾期 */
     public static final String EVENT_OVERDUE = "OVERDUE";
 
+    // ==================== 变更历史来源 ====================
+
+    /** 列表/详情页按钮转迁 */
+    public static final String SOURCE_LIST = "LIST";
+    /** 看板拖拽转迁 */
+    public static final String SOURCE_BOARD = "BOARD";
+    /** 批量转迁 */
+    public static final String SOURCE_BULK = "BULK";
+    /** 自动化规则动作 */
+    public static final String SOURCE_AUTOMATION = "AUTOMATION";
+    /** 导入 */
+    public static final String SOURCE_IMPORT = "IMPORT";
+
+    /** 变更历史来源中文标签 */
+    public static final java.util.Map<String, String> SOURCE_LABELS = java.util.Map.of(
+            SOURCE_LIST, "列表按钮",
+            SOURCE_BOARD, "看板拖拽",
+            SOURCE_BULK, "批量",
+            SOURCE_AUTOMATION, "自动化规则",
+            SOURCE_IMPORT, "导入");
+
+    // ==================== 自动化规则 ====================
+
+    /** 触发器：Issue 创建 */
+    public static final String TRIGGER_CREATED = "CREATED";
+    /** 触发器：状态转迁 */
+    public static final String TRIGGER_TRANSITIONED = "TRANSITIONED";
+    /** 触发器：指派变更 */
+    public static final String TRIGGER_ASSIGNED = "ASSIGNED";
+    /** 触发器：评论添加 */
+    public static final String TRIGGER_COMMENTED = "COMMENTED";
+    public static final java.util.Set<String> AUTOMATION_TRIGGERS = java.util.Set.of(
+            TRIGGER_CREATED, TRIGGER_TRANSITIONED, TRIGGER_ASSIGNED, TRIGGER_COMMENTED);
+
+    /** 动作：设置字段值（priority/assignee_id/label_ids 等） */
+    public static final String ACTION_SET_FIELD = "SET_FIELD";
+    /** 动作：转迁状态 */
+    public static final String ACTION_TRANSITION = "TRANSITION";
+    /** 动作：发送通知 */
+    public static final String ACTION_NOTIFY = "NOTIFY";
+    /** 动作：调用 webhook */
+    public static final String ACTION_WEBHOOK = "WEBHOOK";
+    public static final java.util.Set<String> AUTOMATION_ACTIONS = java.util.Set.of(
+            ACTION_SET_FIELD, ACTION_TRANSITION, ACTION_NOTIFY, ACTION_WEBHOOK);
+
+    // ==================== Webhook ====================
+
+    /** Webhook 推送固定尝试次数（含首次，1 次首发 + 2 次重试） */
+    public static final int WEBHOOK_MAX_ATTEMPTS = 3;
+
+    /** Webhook 重试间隔（毫秒） */
+    public static final long WEBHOOK_RETRY_INTERVAL_MS = 1000L;
+
+    /** Webhook 签名头（X-Jira-Signature = HMAC-SHA256(secret, body) 的十六进制小写） */
+    public static final String WEBHOOK_SIGNATURE_HEADER = "X-Jira-Signature";
+
+    /** Webhook 事件类型头 */
+    public static final String WEBHOOK_EVENT_HEADER = "X-Jira-Event";
+
+    // ==================== 工作流触发 ====================
+
+    /** 转迁触发工作流的业务单号前缀：bizNo = JIRA-ISSUE-{issueId} */
+    public static final String WF_BIZ_NO_PREFIX = "JIRA-ISSUE-";
+
+    /** 工作流执行失败通知事件类型 */
+    public static final String EVENT_WORKFLOW_FAIL = "WORKFLOW_FAIL";
+
     // ==================== 邮件通知偏好 ====================
 
     /** 个人邮件偏好参数键前缀（存 sys_config：jira.mail.prefs.{userId}，值为事件类型逗号串） */

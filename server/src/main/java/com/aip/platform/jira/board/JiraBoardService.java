@@ -293,11 +293,13 @@ public class JiraBoardService {
             throw new BusinessException("卡片与看板不属于同一项目");
         }
 
-        // 跨列 = 转迁（经 Issue 更新接口改 status_id，7.x 转迁校验在同一链路接入）
+        // 跨列 = 转迁（经 Issue 更新接口改 status_id，转迁校验链在同一链路生效；
+        // 历史留痕来源为 BOARD，spec：历史记录显示"待办 → 进行中（看板拖拽）"）
         if (!column.getStatusId().equals(issue.getStatusId())) {
             JiraIssue patch = new JiraIssue();
             patch.setIssueId(issueId);
             patch.setStatusId(column.getStatusId());
+            patch.setChangeSource(JiraConstants.SOURCE_BOARD);
             issueService.updateIssue(patch);
         } else {
             projectService.assertIssueWritable(issue.getProjectId());

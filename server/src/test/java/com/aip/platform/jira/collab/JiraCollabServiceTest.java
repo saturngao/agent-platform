@@ -32,8 +32,10 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 class JiraCollabServiceTest extends JiraCollabH2Base {
 
     private JiraCommentServiceImpl commentService() {
+        // 任务组 7 新增的自动化/webhook 挂钩在评论服务内部 try/catch 兜底，
+        // 旧协作链路测试传 null（行为不变：仅跳过自动化与 webhook 触发）
         return new JiraCommentServiceImpl(session.getMapper(JiraCommentMapper.class),
-                session.getMapper(JiraIssueMapper.class), notifyService());
+                session.getMapper(JiraIssueMapper.class), notifyService(), null, null);
     }
 
     private JiraWatcherServiceImpl watcherService() {

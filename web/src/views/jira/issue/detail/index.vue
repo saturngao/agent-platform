@@ -8,6 +8,7 @@
         </div>
         <div class="issue-no">{{ issue.issueNo }}</div>
         <div class="table-toolbar" style="margin-top: 4px">
+          <el-button size="small" type="success" :icon="Position" @click="openTransition">转迁</el-button>
           <el-button size="small" :icon="Edit" @click="openEdit">编辑</el-button>
           <el-button size="small" :type="watching ? 'warning' : 'primary'" plain @click="toggleWatch">
             {{ watching ? '已关注' : '关注' }}
@@ -50,6 +51,25 @@
             </el-table-column>
             <el-table-column label="经办人" prop="assigneeName" width="100" />
           </el-table>
+
+          <el-divider style="margin: 16px 0" />
+          <h4 class="section-title">变更历史（{{ histories.length }}）</h4>
+          <el-timeline v-if="histories.length" style="padding-left: 4px">
+            <el-timeline-item
+              v-for="h in histories"
+              :key="h.historyId"
+              :timestamp="`${h.operator || '-'} · ${h.createTime || ''} · ${h.sourceLabel || h.source}`"
+              placement="top"
+            >
+              <span class="history-field">{{ h.fieldName }}</span>
+              <span class="history-change">
+                <span class="history-old">{{ h.oldValue || '空' }}</span>
+                →
+                <span class="history-new">{{ h.newValue || '空' }}</span>
+              </span>
+            </el-timeline-item>
+          </el-timeline>
+          <div v-else class="empty-tip">暂无变更历史</div>
 
           <el-divider style="margin: 16px 0" />
           <h4 class="section-title">评论（{{ comments.length }}）</h4>
@@ -146,6 +166,9 @@
       </el-row>
     </el-card>
 
+    <!-- 转迁（按当前状态查可用转迁、补填必填字段后提交） -->
+    <TransitionDialog v-model="transitionOpen" :issue="issue" @done="loadIssue(issue.issueId)" />
+
     <el-dialog v-model="editOpen" :title="`编辑 ${issue?.issueNo || ''}`" width="680px" append-to-body destroy-on-close>
       <el-form ref="formRef" :model="form" :rules="rules" label-width="90px">
         <el-form-item label="标题" prop="title">
@@ -197,17 +220,18 @@
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Edit, ArrowLeft } from '@element-plus/icons-vue'
+import { Edit, ArrowLeft, Position } from '@element-plus/icons-vue'
 import { useRoute } from 'vue-router'
 import MarkdownIt from 'markdown-it'
 import {
-  getIssue, editIssue, issueOptions, fieldForm,
+  getIssue, editIssue, issueOptions, fieldForm, issueHistory,
   listComments, addComment, editComment, delComment,
   listAttachments, uploadAttachments, downloadAttachment, delAttachment,
   issueWatchers, watchIssue, unwatchIssue
 } from '@/api/jira'
 import { projectMembers } from '@/api/jira'
 import CustomFieldItems from '@/views/jira/issue/components/CustomFieldItems.vue'
+import TransitionDialog from '@/views/jira/issue/components/TransitionDialog.vue'
 import { useUserStore } from '@/stores/modules/user'
 import router from '@/router'
 
@@ -235,6 +259,20 @@ const editingContent = ref('')
 /* ------------------------------ 附件 ------------------------------ */
 const attachments = ref([])
 const uploading = ref(false)
+
+/* ------------------------------ 转迁 / 变更历史 ------------------------------ */
+const transitionOpen = ref(false)
+const histories = ref([])
+
+function openTransition() {
+  transitionOpen.value = true
+}
+
+function loadHistory(issueId) {
+  issueHistory(issueId)
+    .then((res) => { histories.value = res || [] })
+    .catch(() => { histories.value = [] })
+}
 
 const md = new MarkdownIt({ html: false, linkify: true, breaks: true })
 
@@ -305,6 +343,7 @@ function loadIssue(issueId) {
       issue.value = res
       fetchOptions(res.projectId)
       loadCollab(res.issueId)
+      loadHistory(res.issueId)
     })
     .finally(() => {
       loading.value = false
@@ -661,5 +700,25 @@ watch(
   background: #ecf5ff;
   border-radius: 3px;
   padding: 0 4px;
+}
+
+/* ------------------------------ 变更历史样式 ------------------------------ */
+.history-field {
+  font-weight: 600;
+  margin-right: 8px;
+  color: #303133;
+}
+.history-change {
+  color: #606266;
+  font-size: 13px;
+}
+.history-old {
+  color: #909399;
+  text-decoration: line-through;
+  margin-right: 4px;
+}
+.history-new {
+  color: #409eff;
+  margin-left: 4px;
 }
 </style>
