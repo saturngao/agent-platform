@@ -5,6 +5,10 @@ import { http } from '@/utils/request'
  *   项目   /jira/project           GET 列表 / POST 新增 / PUT 修改 / DELETE /jira/project/{ids}
  *   成员   /jira/project/member    GET /jira/project/member/{projectId} / POST / PUT / DELETE /jira/project/member/{memberId}
  *   Issue  /jira/issue             GET 列表 / POST 新增 / PUT 修改 / DELETE /jira/issue/{ids}
+ *   评论   /jira/comment           GET /jira/comment/list?issueId= / POST / PUT / DELETE /jira/comment/{commentId}
+ *   附件   /jira/attachment        GET /jira/attachment/list?issueId= / POST upload / GET download/{id} / DELETE /{id}
+ *   关注   /jira/watcher           GET /jira/watcher/{issueId} / POST / DELETE
+ *   通知   /jira/notification      GET 列表 / GET unread-count / PUT read/{ids} / PUT read-all / GET|PUT mail-prefs
  */
 
 /* ---------------------------------- 项目 ---------------------------------- */
@@ -182,4 +186,104 @@ export function editFilter(data) {
 // DELETE /jira/filter/{ids}
 export function delFilter(ids) {
   return http.del(`/jira/filter/${ids}`)
+}
+
+/* --------------------------------- 评论 --------------------------------- */
+
+// GET /jira/comment/list?issueId= -> [{commentId,content,mentions,editedFlag,authorName,mentionNames,createTime}]
+export function listComments(issueId) {
+  return http.get('/jira/comment/list', { issueId })
+}
+
+// POST /jira/comment  body {issueId, content}（需 jira:comment:add；@提及后端解析联动通知）
+export function addComment(data) {
+  return http.post('/jira/comment', data)
+}
+
+// PUT /jira/comment  body {commentId, content}（仅本人，置"已编辑"）
+export function editComment(data) {
+  return http.put('/jira/comment', data)
+}
+
+// DELETE /jira/comment/{commentId}（逻辑删除）
+export function delComment(commentId) {
+  return http.del(`/jira/comment/${commentId}`)
+}
+
+/* --------------------------------- 附件 --------------------------------- */
+
+// GET /jira/attachment/list?issueId= -> [{attachmentId,fileName,storePath,fileSize,contentType,uploaderName,createTime}]
+export function listAttachments(issueId) {
+  return http.get('/jira/attachment/list', { issueId })
+}
+
+// POST /jira/attachment/upload  multipart {issueId, files}（单文件 60MB / 合计 120MB）
+export function uploadAttachments(issueId, files, onProgress) {
+  const form = new FormData()
+  form.append('issueId', String(issueId))
+  files.forEach((f) => form.append('files', f))
+  return http.post('/jira/attachment/upload', form, {
+    headers: { 'Content-Type': 'multipart/form-data' },
+    timeout: 300000,
+    onUploadProgress: onProgress
+  })
+}
+
+// GET /jira/attachment/download/{attachmentId}  blob（登录态下载，保留原文件名）
+export function downloadAttachment(attachmentId) {
+  return http.get(`/jira/attachment/download/${attachmentId}`, {}, { responseType: 'blob' })
+}
+
+// DELETE /jira/attachment/{attachmentId}（需 jira:attachment:remove，逻辑删除）
+export function delAttachment(attachmentId) {
+  return http.del(`/jira/attachment/${attachmentId}`)
+}
+
+/* -------------------------------- 关注者 -------------------------------- */
+
+// GET /jira/watcher/{issueId} -> {watchers:[{userId,userName,nickname}], watching:bool}
+export function issueWatchers(issueId) {
+  return http.get(`/jira/watcher/${issueId}`)
+}
+
+// POST /jira/watcher/{issueId}  关注（幂等）
+export function watchIssue(issueId) {
+  return http.post(`/jira/watcher/${issueId}`)
+}
+
+// DELETE /jira/watcher/{issueId}  取关
+export function unwatchIssue(issueId) {
+  return http.del(`/jira/watcher/${issueId}`)
+}
+
+/* ------------------------------- 站内通知 ------------------------------- */
+
+// GET /jira/notification  query {pageNum,pageSize,eventType,readFlag}（仅本人，issueId 供跳转）
+export function listNotifications(params) {
+  return http.get('/jira/notification', params)
+}
+
+// GET /jira/notification/unread-count -> Long（顶栏徽标 60s 轮询）
+export function notificationUnreadCount() {
+  return http.get('/jira/notification/unread-count')
+}
+
+// PUT /jira/notification/read/{ids}  批量标记已读
+export function readNotifications(ids) {
+  return http.put(`/jira/notification/read/${ids.join(',')}`)
+}
+
+// PUT /jira/notification/read-all  全部已读
+export function readAllNotifications() {
+  return http.put('/jira/notification/read-all')
+}
+
+// GET /jira/notification/mail-prefs -> {eventTypes:[...]}（默认仅提及/指派）
+export function mailPrefs() {
+  return http.get('/jira/notification/mail-prefs')
+}
+
+// PUT /jira/notification/mail-prefs  body {eventTypes:[...]}
+export function saveMailPrefs(eventTypes) {
+  return http.put('/jira/notification/mail-prefs', { eventTypes })
 }

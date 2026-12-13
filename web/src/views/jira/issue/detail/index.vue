@@ -9,6 +9,20 @@
         <div class="issue-no">{{ issue.issueNo }}</div>
         <div class="table-toolbar" style="margin-top: 4px">
           <el-button size="small" :icon="Edit" @click="openEdit">编辑</el-button>
+          <el-button size="small" :type="watching ? 'warning' : 'primary'" plain @click="toggleWatch">
+            {{ watching ? '已关注' : '关注' }}
+          </el-button>
+          <el-popover placement="bottom" :width="220" trigger="hover">
+            <template #reference>
+              <el-tag size="small" type="info" style="cursor: pointer">关注者 {{ watchers.length }}</el-tag>
+            </template>
+            <div class="watcher-list">
+              <div v-for="w in watchers" :key="w.userId" class="watcher-item">
+                {{ w.nickname || w.userName || w.userId }}
+              </div>
+              <div v-if="!watchers.length" class="watcher-item" style="color: #909399">暂无关注者</div>
+            </div>
+          </el-popover>
           <el-button size="small" :icon="ArrowLeft" @click="goBack">返回列表</el-button>
         </div>
       </div>
@@ -35,6 +49,73 @@
               </template>
             </el-table-column>
             <el-table-column label="经办人" prop="assigneeName" width="100" />
+          </el-table>
+
+          <el-divider style="margin: 16px 0" />
+          <h4 class="section-title">评论（{{ comments.length }}）</h4>
+          <div v-if="canAddComment" class="comment-input">
+            <el-input
+              v-model="newComment"
+              type="textarea"
+              :rows="3"
+              placeholder="支持 Markdown，@用户名 可提及并通知对方"
+            />
+            <div class="comment-input-actions">
+              <el-button type="primary" size="small" :loading="commentSubmitting" :disabled="!newComment.trim()" @click="submitComment">
+                发表评论
+              </el-button>
+            </div>
+          </div>
+          <div v-for="c in comments" :key="c.commentId" class="comment-item">
+            <div class="comment-meta">
+              <span class="comment-author">{{ c.authorName || c.createBy || '-' }}</span>
+              <span class="comment-time">{{ c.createTime }}</span>
+              <el-tag v-if="c.editedFlag" size="small" type="info" effect="plain">已编辑</el-tag>
+              <span v-if="isOwnComment(c)" class="comment-actions">
+                <el-link type="primary" :underline="false" @click="startEditComment(c)">编辑</el-link>
+                <el-link type="danger" :underline="false" style="margin-left: 8px" @click="removeComment(c)">删除</el-link>
+              </span>
+            </div>
+            <template v-if="editingCommentId === c.commentId">
+              <el-input v-model="editingContent" type="textarea" :rows="3" />
+              <div class="comment-input-actions">
+                <el-button size="small" @click="cancelEditComment">取消</el-button>
+                <el-button type="primary" size="small" :loading="commentSubmitting" @click="saveEditComment(c)">保存</el-button>
+              </div>
+            </template>
+            <div v-else class="md-content comment-content" v-html="renderComment(c.content)"></div>
+          </div>
+          <div v-if="!comments.length" class="empty-tip">暂无评论</div>
+
+          <el-divider style="margin: 16px 0" />
+          <h4 class="section-title">附件（{{ attachments.length }}）</h4>
+          <div class="table-toolbar">
+            <el-upload
+              :show-file-list="false"
+              :http-request="doUpload"
+              multiple
+            >
+              <el-button size="small" :loading="uploading">上传附件</el-button>
+            </el-upload>
+            <span class="attach-limit">单文件 ≤ 60MB，单次合计 ≤ 120MB</span>
+          </div>
+          <el-table :data="attachments" border size="small">
+            <el-table-column label="文件名" min-width="180" show-overflow-tooltip>
+              <template #default="{ row }">
+                <el-link type="primary" @click="download(row)">{{ row.fileName }}</el-link>
+              </template>
+            </el-table-column>
+            <el-table-column label="大小" width="100" align="center">
+              <template #default="{ row }">{{ formatSize(row.fileSize) }}</template>
+            </el-table-column>
+            <el-table-column label="类型" prop="contentType" width="130" show-overflow-tooltip />
+            <el-table-column label="上传人" prop="uploaderName" width="100" />
+            <el-table-column label="上传时间" prop="createTime" width="170" />
+            <el-table-column v-if="canRemoveAttachment" label="操作" width="70" align="center">
+              <template #default="{ row }">
+                <el-link type="danger" :underline="false" @click="removeAttachment(row)">删除</el-link>
+              </template>
+            </el-table-column>
           </el-table>
         </el-col>
 
@@ -115,16 +196,23 @@
 
 <script setup>
 import { ref, reactive, computed, onMounted, watch } from 'vue'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { Edit, ArrowLeft } from '@element-plus/icons-vue'
 import { useRoute } from 'vue-router'
 import MarkdownIt from 'markdown-it'
-import { getIssue, editIssue, issueOptions, fieldForm } from '@/api/jira'
+import {
+  getIssue, editIssue, issueOptions, fieldForm,
+  listComments, addComment, editComment, delComment,
+  listAttachments, uploadAttachments, downloadAttachment, delAttachment,
+  issueWatchers, watchIssue, unwatchIssue
+} from '@/api/jira'
 import { projectMembers } from '@/api/jira'
 import CustomFieldItems from '@/views/jira/issue/components/CustomFieldItems.vue'
+import { useUserStore } from '@/stores/modules/user'
 import router from '@/router'
 
 const route = useRoute()
+const userStore = useUserStore()
 const loading = ref(false)
 const submitting = ref(false)
 const issue = ref(null)
@@ -133,6 +221,46 @@ const formRef = ref()
 const options = reactive({ types: [], statuses: [], labels: [], epics: [], components: [] })
 const memberOptions = ref([])
 
+/* ------------------------------ 关注者 ------------------------------ */
+const watchers = ref([])
+const watching = ref(false)
+
+/* ------------------------------ 评论 ------------------------------ */
+const comments = ref([])
+const newComment = ref('')
+const commentSubmitting = ref(false)
+const editingCommentId = ref(null)
+const editingContent = ref('')
+
+/* ------------------------------ 附件 ------------------------------ */
+const attachments = ref([])
+const uploading = ref(false)
+
+const md = new MarkdownIt({ html: false, linkify: true, breaks: true })
+
+/** 评论 Markdown 渲染 + @提及高亮（markdown-it 已转义输入 HTML，输出后高亮安全） */
+function renderComment(content) {
+  const src = content || ''
+  const html = src ? md.render(src) : ''
+  return html.replace(/@([A-Za-z0-9_\-\u4e00-\u9fa5]+)/g, '<span class="jira-mention">@$1</span>')
+}
+
+const renderedDescription = computed(() => {
+  const src = issue.value?.description || ''
+  return src ? md.render(src) : '<div class="empty-tip">暂无描述</div>'
+})
+
+function hasPerm(perms) {
+  return userStore.permissions?.includes(perms) || userStore.roles?.includes('admin')
+}
+const canAddComment = computed(() => hasPerm('jira:comment:add'))
+const canRemoveAttachment = computed(() => hasPerm('jira:attachment:remove'))
+
+function isOwnComment(c) {
+  const name = userStore.username
+  return !!name && c.createBy === name
+}
+
 const priorityOptions = [
   { label: '最高', value: 'HIGHEST' },
   { label: '高', value: 'HIGH' },
@@ -140,13 +268,6 @@ const priorityOptions = [
   { label: '低', value: 'LOW' },
   { label: '最低', value: 'LOWEST' }
 ]
-
-const md = new MarkdownIt({ html: false, linkify: true, breaks: true })
-
-const renderedDescription = computed(() => {
-  const src = issue.value?.description || ''
-  return src ? md.render(src) : '<div class="empty-tip">暂无描述</div>'
-})
 
 const defaultForm = () => ({
   issueId: undefined,
@@ -183,11 +304,157 @@ function loadIssue(issueId) {
     .then((res) => {
       issue.value = res
       fetchOptions(res.projectId)
+      loadCollab(res.issueId)
     })
     .finally(() => {
       loading.value = false
     })
 }
+
+/** 加载协作数据：关注者 / 评论 / 附件 */
+function loadCollab(issueId) {
+  if (!issueId) return
+  issueWatchers(issueId)
+    .then((res) => {
+      watchers.value = res?.watchers || []
+      watching.value = !!res?.watching
+    })
+    .catch(() => { /* 忽略 */ })
+  loadComments(issueId)
+  listAttachments(issueId)
+    .then((res) => {
+      attachments.value = res || []
+    })
+    .catch(() => { /* 忽略 */ })
+}
+
+function loadComments(issueId) {
+  listComments(issueId)
+    .then((res) => {
+      comments.value = res || []
+    })
+    .catch(() => { /* 忽略 */ })
+}
+
+function toggleWatch() {
+  const issueId = issue.value?.issueId
+  if (!issueId) return
+  const action = watching.value ? unwatchIssue(issueId) : watchIssue(issueId)
+  action
+    .then(() => {
+      ElMessage.success(watching.value ? '已取消关注' : '已关注')
+      issueWatchers(issueId).then((res) => {
+        watchers.value = res?.watchers || []
+        watching.value = !!res?.watching
+      })
+    })
+    .catch(() => { /* 拦截器已提示 */ })
+}
+
+/* ------------------------------ 评论操作 ------------------------------ */
+
+function submitComment() {
+  const issueId = issue.value?.issueId
+  const content = newComment.value.trim()
+  if (!issueId || !content) return
+  commentSubmitting.value = true
+  addComment({ issueId, content })
+    .then(() => {
+      newComment.value = ''
+      loadComments(issueId)
+    })
+    .finally(() => {
+      commentSubmitting.value = false
+    })
+}
+
+function startEditComment(c) {
+  editingCommentId.value = c.commentId
+  editingContent.value = c.content
+}
+function cancelEditComment() {
+  editingCommentId.value = null
+  editingContent.value = ''
+}
+function saveEditComment(c) {
+  const content = editingContent.value.trim()
+  if (!content) {
+    ElMessage.warning('评论内容不能为空')
+    return
+  }
+  commentSubmitting.value = true
+  editComment({ commentId: c.commentId, content })
+    .then(() => {
+      cancelEditComment()
+      loadComments(issue.value.issueId)
+    })
+    .finally(() => {
+      commentSubmitting.value = false
+    })
+}
+function removeComment(c) {
+  ElMessageBox.confirm(`确定删除该评论？`, '提示', { type: 'warning' })
+    .then(() => delComment(c.commentId))
+    .then(() => {
+      ElMessage.success('已删除')
+      loadComments(issue.value.issueId)
+    })
+    .catch(() => { /* 取消 */ })
+}
+
+/* ------------------------------ 附件操作 ------------------------------ */
+
+function doUpload(option) {
+  const issueId = issue.value?.issueId
+  if (!issueId) return Promise.reject(new Error('Issue 未加载'))
+  uploading.value = true
+  return uploadAttachments(issueId, [option.file])
+    .then(() => {
+      ElMessage.success('上传成功')
+      return listAttachments(issueId).then((res) => {
+        attachments.value = res || []
+      })
+    })
+    .finally(() => {
+      uploading.value = false
+    })
+}
+
+async function download(row) {
+  try {
+    const res = await downloadAttachment(row.attachmentId)
+    const blob = res?.data instanceof Blob ? res.data : new Blob([res])
+    const url = URL.createObjectURL(blob)
+    const a = document.createElement('a')
+    a.href = url
+    a.download = row.fileName || 'attachment'
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    /* 拦截器已提示 */
+  }
+}
+
+function removeAttachment(row) {
+  ElMessageBox.confirm(`确定删除附件「${row.fileName}」？`, '提示', { type: 'warning' })
+    .then(() => delAttachment(row.attachmentId))
+    .then(() => {
+      ElMessage.success('已删除')
+      return listAttachments(issue.value.issueId)
+    })
+    .then((res) => {
+      attachments.value = res || []
+    })
+    .catch(() => { /* 取消 */ })
+}
+
+function formatSize(size) {
+  if (size == null) return '-'
+  if (size < 1024) return size + ' B'
+  if (size < 1024 * 1024) return (size / 1024).toFixed(1) + ' KB'
+  return (size / 1024 / 1024).toFixed(2) + ' MB'
+}
+
 function fetchOptions(projectId) {
   if (!projectId) return
   issueOptions(projectId)
@@ -337,5 +604,62 @@ watch(
   color: #c7254e;
   padding: 2px 4px;
   border-radius: 3px;
+}
+
+/* ------------------------------ 协作区样式 ------------------------------ */
+.watcher-list {
+  max-height: 240px;
+  overflow: auto;
+}
+.watcher-item {
+  padding: 4px 0;
+  border-bottom: 1px dashed #ebeef5;
+}
+.watcher-item:last-child {
+  border-bottom: none;
+}
+.comment-input-actions {
+  margin-top: 8px;
+  text-align: right;
+}
+.comment-item {
+  padding: 10px 12px;
+  border: 1px solid #ebeef5;
+  border-radius: 4px;
+  margin-bottom: 10px;
+}
+.comment-meta {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: #909399;
+  margin-bottom: 4px;
+}
+.comment-author {
+  color: #303133;
+  font-weight: 600;
+}
+.comment-actions {
+  margin-left: auto;
+}
+.comment-content {
+  background: #fafafa;
+}
+.empty-tip {
+  color: #909399;
+  font-size: 13px;
+  padding: 8px 0;
+}
+.attach-limit {
+  color: #909399;
+  font-size: 12px;
+  margin-left: 12px;
+}
+.jira-mention {
+  color: #409eff;
+  background: #ecf5ff;
+  border-radius: 3px;
+  padding: 0 4px;
 }
 </style>

@@ -21,9 +21,11 @@ import com.aip.platform.jira.mapper.JiraIssueTypeMapper;
 import com.aip.platform.jira.mapper.JiraLabelMapper;
 import com.aip.platform.jira.mapper.JiraProjectMapper;
 import com.aip.platform.jira.mapper.JiraStatusMapper;
+import com.aip.platform.jira.notify.JiraNotifyService;
 import com.aip.platform.jira.service.IJiraFieldService;
 import com.aip.platform.jira.service.IJiraIssueService;
 import com.aip.platform.jira.service.IJiraProjectService;
+import com.aip.platform.jira.service.IJiraWatcherService;
 import com.aip.platform.jira.util.JiraValidators;
 import com.aip.platform.system.entity.User;
 import com.aip.platform.system.service.ISysUserService;
@@ -62,6 +64,8 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
     private final IJiraProjectService projectService;
     private final IJiraFieldService fieldService;
     private final ISysUserService userService;
+    private final IJiraWatcherService watcherService;
+    private final JiraNotifyService notifyService;
 
     @Override
     public PageResult<JiraIssue> selectPage(PageQuery query, JiraIssue q) {
@@ -200,6 +204,13 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
         // 自定义字段值：必填校验、默认值应用、类型校验（design D7）
         fieldService.saveIssueValues(issue.getIssueId(), issue.getProjectId(),
                 issue.getIssueTypeId(), issue.getFieldValues());
+
+        // 报告人与经办人自动关注（spec collaboration）；指派产生通知
+        watcherService.autoWatch(issue.getIssueId(), issue.getReporterId());
+        watcherService.autoWatch(issue.getIssueId(), issue.getAssigneeId());
+        if (issue.getAssigneeId() != null && !issue.getAssigneeId().equals(issue.getReporterId())) {
+            notifyService.notifyAssigned(issue);
+        }
         return issue;
     }
 
@@ -252,6 +263,22 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
         Long effectiveTypeId = issue.getIssueTypeId() != null ? issue.getIssueTypeId() : db.getIssueTypeId();
         fieldService.saveIssueValues(db.getIssueId(), db.getProjectId(), effectiveTypeId,
                 issue.getFieldValues());
+
+        // 协作联动：指派变更 → 新经办人自动关注 + 指派通知；状态变更 → 转迁通知（关注者+直接相关人）
+        boolean assigneeChanged = issue.getAssigneeId() != null
+                && !issue.getAssigneeId().equals(db.getAssigneeId());
+        boolean statusChanged = issue.getStatusId() != null
+                && !issue.getStatusId().equals(db.getStatusId());
+        if (assigneeChanged) {
+            watcherService.autoWatch(db.getIssueId(), issue.getAssigneeId());
+            JiraIssue effective = loadEffective(db, issue);
+            notifyService.notifyAssigned(effective);
+        }
+        if (statusChanged) {
+            String fromName = statusName(db.getStatusId());
+            String toName = statusName(issue.getStatusId());
+            notifyService.notifyTransitioned(db, fromName, toName);
+        }
         return rows;
     }
 
@@ -315,6 +342,28 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
     }
 
     // ==================== 私有辅助 ====================
+
+    /** 合并编辑后的有效视图（db 为库中现值，patch 为本次提交的非空字段） */
+    private JiraIssue loadEffective(JiraIssue db, JiraIssue patch) {
+        JiraIssue effective = new JiraIssue();
+        effective.setIssueId(db.getIssueId());
+        effective.setIssueNo(db.getIssueNo());
+        effective.setProjectId(db.getProjectId());
+        effective.setTitle(db.getTitle());
+        effective.setReporterId(db.getReporterId());
+        effective.setAssigneeId(patch.getAssigneeId() != null ? patch.getAssigneeId() : db.getAssigneeId());
+        effective.setAssigneeName(patch.getAssigneeName() != null ? patch.getAssigneeName() : db.getAssigneeName());
+        return effective;
+    }
+
+    /** 状态名（通知文案用） */
+    private String statusName(Long statusId) {
+        if (statusId == null) {
+            return null;
+        }
+        JiraStatus status = statusMapper.selectById(statusId);
+        return status == null ? null : status.getName();
+    }
 
     private JiraIssue requireIssue(Long issueId) {
         if (issueId == null) {

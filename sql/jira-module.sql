@@ -4,6 +4,9 @@
 --  + 菜单/按钮权限（幂等：先清理 800~80199 段再插入）
 --  + 角色授权（仅超级管理员 role_id=1）
 --  执行前提：已执行 schema.sql / init-permissions.sql
+--  表字符集与库默认一致（utf8mb4_general_ci），避免与 sys_user 跨表字符串
+--  比较时出现 collation 冲突；早期建的库可用
+--  ALTER TABLE <表名> CONVERT TO CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci 对齐。
 --  ⚠ 注意：init-permissions.sql 重跑会删除 menu_id >= 1000 的按钮
 --    授权，其中不含本脚本（800~80199 段独立），但重跑任何权限
 --    脚本后建议补跑本脚本以确保 JIRA 菜单/授权完整。
@@ -36,7 +39,7 @@ CREATE TABLE IF NOT EXISTS `jira_project` (
   PRIMARY KEY (`project_id`),
   UNIQUE KEY `uk_project_key` (`project_key`),
   KEY `idx_owner` (`owner_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 项目';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 项目';
 
 CREATE TABLE IF NOT EXISTS `jira_project_member` (
   `member_id`    BIGINT NOT NULL AUTO_INCREMENT COMMENT '成员ID',
@@ -51,7 +54,7 @@ CREATE TABLE IF NOT EXISTS `jira_project_member` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`member_id`),
   UNIQUE KEY `uk_project_user` (`project_id`, `user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 项目成员';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 项目成员';
 
 CREATE TABLE IF NOT EXISTS `jira_issue_type` (
   `type_id`          BIGINT NOT NULL AUTO_INCREMENT COMMENT '类型ID',
@@ -70,7 +73,7 @@ CREATE TABLE IF NOT EXISTS `jira_issue_type` (
   `remark`           VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`type_id`),
   KEY `idx_jit_project` (`project_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA Issue 类型';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA Issue 类型';
 
 CREATE TABLE IF NOT EXISTS `jira_status` (
   `status_id`    BIGINT NOT NULL AUTO_INCREMENT COMMENT '状态ID',
@@ -86,7 +89,7 @@ CREATE TABLE IF NOT EXISTS `jira_status` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`status_id`),
   KEY `idx_js_project` (`project_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA Issue 状态';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA Issue 状态';
 
 CREATE TABLE IF NOT EXISTS `jira_transition` (
   `transition_id`   BIGINT NOT NULL AUTO_INCREMENT COMMENT '转迁规则ID',
@@ -108,7 +111,7 @@ CREATE TABLE IF NOT EXISTS `jira_transition` (
   PRIMARY KEY (`transition_id`),
   KEY `idx_jt_project` (`project_id`),
   KEY `idx_jt_from` (`from_status_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 状态转迁规则';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 状态转迁规则';
 
 CREATE TABLE IF NOT EXISTS `jira_epic` (
   `epic_id`      BIGINT NOT NULL AUTO_INCREMENT COMMENT 'Epic ID',
@@ -125,7 +128,7 @@ CREATE TABLE IF NOT EXISTS `jira_epic` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`epic_id`),
   KEY `idx_je_project` (`project_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA Epic';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA Epic';
 
 CREATE TABLE IF NOT EXISTS `jira_issue` (
   `issue_id`            BIGINT NOT NULL AUTO_INCREMENT COMMENT 'Issue ID',
@@ -169,7 +172,7 @@ CREATE TABLE IF NOT EXISTS `jira_issue` (
   KEY `idx_ji_due` (`due_date`),
   KEY `idx_ji_parent` (`parent_id`),
   KEY `idx_ji_epic` (`epic_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA Issue';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA Issue';
 
 CREATE TABLE IF NOT EXISTS `jira_issue_link` (
   `link_id`      BIGINT NOT NULL AUTO_INCREMENT COMMENT '关联ID',
@@ -184,7 +187,7 @@ CREATE TABLE IF NOT EXISTS `jira_issue_link` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`link_id`),
   UNIQUE KEY `uk_link` (`from_issue_id`, `to_issue_id`, `link_type`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA Issue 关联';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA Issue 关联';
 
 CREATE TABLE IF NOT EXISTS `jira_label` (
   `label_id`     BIGINT NOT NULL AUTO_INCREMENT COMMENT '标签ID',
@@ -199,7 +202,7 @@ CREATE TABLE IF NOT EXISTS `jira_label` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`label_id`),
   UNIQUE KEY `uk_label_project_name` (`project_id`, `name`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 标签';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 标签';
 
 CREATE TABLE IF NOT EXISTS `jira_component` (
   `component_id`        BIGINT NOT NULL AUTO_INCREMENT COMMENT '组件ID',
@@ -215,7 +218,7 @@ CREATE TABLE IF NOT EXISTS `jira_component` (
   `remark`              VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`component_id`),
   KEY `idx_jc_project` (`project_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 组件';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 组件';
 
 CREATE TABLE IF NOT EXISTS `jira_field` (
   `field_id`     BIGINT NOT NULL AUTO_INCREMENT COMMENT '字段ID',
@@ -232,7 +235,7 @@ CREATE TABLE IF NOT EXISTS `jira_field` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`field_id`),
   UNIQUE KEY `uk_field_key` (`field_key`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 自定义字段';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 自定义字段';
 
 CREATE TABLE IF NOT EXISTS `jira_field_option` (
   `option_id`    BIGINT NOT NULL AUTO_INCREMENT COMMENT '选项ID',
@@ -248,7 +251,7 @@ CREATE TABLE IF NOT EXISTS `jira_field_option` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`option_id`),
   KEY `idx_jfo_field` (`field_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 字段选项';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 字段选项';
 
 CREATE TABLE IF NOT EXISTS `jira_field_binding` (
   `binding_id`     BIGINT NOT NULL AUTO_INCREMENT COMMENT '绑定ID',
@@ -265,7 +268,7 @@ CREATE TABLE IF NOT EXISTS `jira_field_binding` (
   `remark`         VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`binding_id`),
   UNIQUE KEY `uk_binding` (`field_id`, `project_id`, `issue_type_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 字段与 Issue 类型绑定';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 字段与 Issue 类型绑定';
 
 CREATE TABLE IF NOT EXISTS `jira_field_value` (
   `value_id`      BIGINT NOT NULL AUTO_INCREMENT COMMENT '值ID',
@@ -287,7 +290,7 @@ CREATE TABLE IF NOT EXISTS `jira_field_value` (
   KEY `idx_jfv_num` (`field_id`, `val_num`),
   KEY `idx_jfv_date` (`field_id`, `val_date`),
   KEY `idx_jfv_text` (`field_id`, `val_text`(191))
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 字段值';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 字段值';
 
 CREATE TABLE IF NOT EXISTS `jira_filter` (
   `filter_id`    BIGINT NOT NULL AUTO_INCREMENT COMMENT '筛选器ID',
@@ -302,7 +305,7 @@ CREATE TABLE IF NOT EXISTS `jira_filter` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`filter_id`),
   KEY `idx_jf_owner` (`create_by`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 保存的筛选器';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 保存的筛选器';
 
 CREATE TABLE IF NOT EXISTS `jira_sprint` (
   `sprint_id`    BIGINT NOT NULL AUTO_INCREMENT COMMENT 'Sprint ID',
@@ -322,7 +325,7 @@ CREATE TABLE IF NOT EXISTS `jira_sprint` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`sprint_id`),
   KEY `idx_jsp_project` (`project_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA Sprint';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA Sprint';
 
 CREATE TABLE IF NOT EXISTS `jira_board` (
   `board_id`     BIGINT NOT NULL AUTO_INCREMENT COMMENT '看板ID',
@@ -338,7 +341,7 @@ CREATE TABLE IF NOT EXISTS `jira_board` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`board_id`),
   KEY `idx_jb_project` (`project_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 看板';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 看板';
 
 CREATE TABLE IF NOT EXISTS `jira_board_column` (
   `column_id`    BIGINT NOT NULL AUTO_INCREMENT COMMENT '列ID',
@@ -355,7 +358,7 @@ CREATE TABLE IF NOT EXISTS `jira_board_column` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`column_id`),
   KEY `idx_jbc_board` (`board_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 看板列';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 看板列';
 
 CREATE TABLE IF NOT EXISTS `jira_comment` (
   `comment_id`   BIGINT NOT NULL AUTO_INCREMENT COMMENT '评论ID',
@@ -371,7 +374,7 @@ CREATE TABLE IF NOT EXISTS `jira_comment` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`comment_id`),
   KEY `idx_jcm_issue` (`issue_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA Issue 评论';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA Issue 评论';
 
 CREATE TABLE IF NOT EXISTS `jira_attachment` (
   `attachment_id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '附件ID',
@@ -388,7 +391,7 @@ CREATE TABLE IF NOT EXISTS `jira_attachment` (
   `remark`        VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`attachment_id`),
   KEY `idx_jat_issue` (`issue_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA Issue 附件';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA Issue 附件';
 
 CREATE TABLE IF NOT EXISTS `jira_worklog` (
   `worklog_id`          BIGINT NOT NULL AUTO_INCREMENT COMMENT '工时记录ID',
@@ -409,7 +412,7 @@ CREATE TABLE IF NOT EXISTS `jira_worklog` (
   KEY `idx_jwl_issue` (`issue_id`),
   KEY `idx_jwl_date` (`work_date`),
   KEY `idx_jwl_user_date` (`create_by`, `work_date`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 工时登记';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 工时登记';
 
 CREATE TABLE IF NOT EXISTS `jira_watcher` (
   `watcher_id`   BIGINT NOT NULL AUTO_INCREMENT COMMENT '关注ID',
@@ -423,7 +426,7 @@ CREATE TABLE IF NOT EXISTS `jira_watcher` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`watcher_id`),
   UNIQUE KEY `uk_watcher` (`issue_id`, `user_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA Issue 关注者';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA Issue 关注者';
 
 CREATE TABLE IF NOT EXISTS `jira_notification` (
   `notification_id` BIGINT NOT NULL AUTO_INCREMENT COMMENT '通知ID',
@@ -442,7 +445,7 @@ CREATE TABLE IF NOT EXISTS `jira_notification` (
   `remark`          VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`notification_id`),
   KEY `idx_jn_user_read` (`user_id`, `read_flag`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 站内通知';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 站内通知';
 
 CREATE TABLE IF NOT EXISTS `jira_change_history` (
   `history_id`   BIGINT NOT NULL AUTO_INCREMENT COMMENT '历史ID',
@@ -460,7 +463,7 @@ CREATE TABLE IF NOT EXISTS `jira_change_history` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`history_id`),
   KEY `idx_jch_issue` (`issue_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA Issue 变更历史';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA Issue 变更历史';
 
 CREATE TABLE IF NOT EXISTS `jira_automation_rule` (
   `rule_id`       BIGINT NOT NULL AUTO_INCREMENT COMMENT '规则ID',
@@ -478,7 +481,7 @@ CREATE TABLE IF NOT EXISTS `jira_automation_rule` (
   `remark`        VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`rule_id`),
   KEY `idx_jar_project` (`project_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 自动化规则';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 自动化规则';
 
 CREATE TABLE IF NOT EXISTS `jira_version` (
   `version_id`   BIGINT NOT NULL AUTO_INCREMENT COMMENT '版本ID',
@@ -497,7 +500,7 @@ CREATE TABLE IF NOT EXISTS `jira_version` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`version_id`),
   KEY `idx_jv_project` (`project_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA 版本';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA 版本';
 
 CREATE TABLE IF NOT EXISTS `jira_webhook` (
   `webhook_id`   BIGINT NOT NULL AUTO_INCREMENT COMMENT 'Webhook ID',
@@ -514,7 +517,7 @@ CREATE TABLE IF NOT EXISTS `jira_webhook` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`webhook_id`),
   KEY `idx_jw_project` (`project_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA Webhook';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA Webhook';
 
 CREATE TABLE IF NOT EXISTS `jira_webhook_log` (
   `log_id`       BIGINT NOT NULL AUTO_INCREMENT COMMENT '投递日志ID',
@@ -532,7 +535,7 @@ CREATE TABLE IF NOT EXISTS `jira_webhook_log` (
   `remark`       VARCHAR(500) DEFAULT '' COMMENT '备注',
   PRIMARY KEY (`log_id`),
   KEY `idx_jwl_webhook` (`webhook_id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='JIRA Webhook 投递日志';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='JIRA Webhook 投递日志';
 
 -- ------------------------------------------------------------
 -- 2. 菜单与按钮权限（幂等：先清理本模块 ID 段再插入）

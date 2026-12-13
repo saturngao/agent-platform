@@ -103,6 +103,12 @@ public interface JiraIssueMapper extends BaseMapper<JiraIssue> {
                                                  @Param("isAdmin") boolean isAdmin,
                                                  @Param("userId") Long userId);
 
+    /**
+     * 按 Issue 编号反查 ID（通知跳转解析用，编号全局唯一）
+     */
+    @Select("SELECT issue_id FROM jira_issue WHERE issue_no = #{issueNo} AND del_flag = 0 LIMIT 1")
+    Long selectIssueIdByNo(@Param("issueNo") String issueNo);
+
     // ==================== JQL 搜索与快速搜索（任务 4.3 / 4.5） ====================
 
     /**

@@ -57,4 +57,35 @@ public final class JiraConstants {
 
     /** Backlog/Sprint rank 相邻卡片的默认间距 */
     public static final double RANK_GAP = 1000.0;
+
+    // ==================== 协作：附件限制 ====================
+
+    /** 单个附件大小上限（与全局 multipart max-file-size 一致） */
+    public static final long MAX_ATTACHMENT_SIZE = 60L * 1024 * 1024;
+
+    /** 单次请求附件合计上限（与全局 multipart max-request-size 一致） */
+    public static final long MAX_ATTACHMENT_REQUEST_SIZE = 120L * 1024 * 1024;
+
+    // ==================== 通知事件类型 ====================
+
+    /** Issue 被指派 */
+    public static final String EVENT_ASSIGNED = "ASSIGNED";
+    /** Issue 被转迁 */
+    public static final String EVENT_TRANSITIONED = "TRANSITIONED";
+    /** 收到评论 */
+    public static final String EVENT_COMMENTED = "COMMENTED";
+    /** 被 @提及 */
+    public static final String EVENT_MENTIONED = "MENTIONED";
+    /** Sprint 启动/关闭 */
+    public static final String EVENT_SPRINT = "SPRINT";
+    /** Issue 逾期 */
+    public static final String EVENT_OVERDUE = "OVERDUE";
+
+    // ==================== 邮件通知偏好 ====================
+
+    /** 个人邮件偏好参数键前缀（存 sys_config：jira.mail.prefs.{userId}，值为事件类型逗号串） */
+    public static final String MAIL_PREF_KEY_PREFIX = "jira.mail.prefs.";
+
+    /** 默认开启邮件通知的事件类型（仅 @提及与指派） */
+    public static final String DEFAULT_MAIL_EVENTS = "MENTIONED,ASSIGNED";
 }
