@@ -1,7 +1,7 @@
 # add-jira-project-management 人工验收记录（任务组 12）
 
 - 验收日期：2026-12-13
-- 验收人：impl-group12-accept（OpenSpec 变更 add-jira-project-management / 任务 12.1-12.4）
+- 验收人：impl-group12-accept（OpenSpec 变更 add-jira-project-management / 任务 12.1-12.4）；缺口 G1-G6 补齐与重验：impl-groupG-entries（任务 2A，见文末「2A 维护入口补齐重验」节）
 - 环境：后端 Spring Boot（mvn spring-boot:run，127.0.0.1:8088，本地 MySQL ai_platform）；前端 vite dev（127.0.0.1:5173，代理 8088）
 - 角色：admin（超管）/ zhangwei（部门主管，ACCEPT 项目普通成员）/ lisi（普通员工，ACCEPT 项目普通成员）
 - 验收数据：独立项目 ACCEPT（键 ACCEPT，projectId=21），验收后已清理（见文末）
@@ -14,6 +14,7 @@
 | 【单测】 | server/src/test 单元测试（本轮 12.3 全量重跑 284/284 通过）覆盖 |
 | 【浏览器】 | 本轮浏览器端到端走查（IDE 内置浏览器 + CDP 驱动真实组件事件） |
 | 【抽查】 | 本轮新增接口抽查脚本 accept-gaps*.mjs / accept-seed*.mjs（临时目录 jira-verify） |
+| 【补齐重验】 | 2A 维护入口补齐后重验：接口抽查脚本 accept-gapsG.mjs（47/47 PASS）+ 新增 H2 单测 JiraMaintenanceServiceTest（15 例）+ 浏览器走查 |
 | 【SQL造数】 | 应用无管理入口的字段（标签/组件/Epic）用 SQL 插入种子后验证读取侧逻辑 |
 
 浏览器走查说明：IDE 窗口不可见导致截图不可用，视觉验证以可访问性快照（accessibility snapshot）+ DOM 断言 + 接口数据交叉核对代替；Element Plus 下拉等组件交互经 Runtime.evaluate 派发真实 DOM 事件完成（Vue 事件处理器真实执行）。控制台全程无未捕获异常（BrowserConsole 复核 0 error）。
@@ -48,8 +49,7 @@
 
 ## 12.1 逐 Scenario 验收清单（11 个 spec / 111 个 Scenario）
 
-统计：**PASS 105 / FAIL 2（见"缺口"节）/ 逻辑通过但管理入口缺失 4 / 人工待复核 0**
-（"管理入口缺失"指 Scenario 的读取/校验逻辑已验证通过，但 spec Requirement 声明的维护操作（新增/停用等）无 API/UI 入口，只能 SQL 造数验证。）
+统计：**PASS 111 / FAIL 0 / 逻辑通过但管理入口缺失 0 / 人工待复核 0**（初验为 105 PASS + 2 FAIL + 4 入口缺失；G1-G6 缺口已由任务 2A 补齐并逐条重验通过，原 FAIL/缺口行已就地改为 PASS，初验结论保留于「缺口」节备注）
 
 ### 1. jira/project-and-issues（19 个）
 
@@ -62,16 +62,16 @@
 | 5 | 添加项目成员 | 【脚本】+【抽查】 | PASS | verify-api.mjs；accept-seed.mjs 加 zhangwei/lisi 成员 |
 | 6 | 移除成员后不可见 | 【抽查】 | PASS | accept-gaps.mjs B2：移除 zhangwei 后仅见被指派的 ACCEPT-2/3 |
 | 7 | 非成员被指派人可见自己的 Issue | 【脚本】 | PASS | verify-api.mjs"zhangwei 仅可见被指派的 NRM-1" |
-| 8 | 停用类型后不可用于新建 | 【SQL造数】 | 逻辑 PASS / 管理入口缺失 | options 过滤 enabled=1（JiraIssueServiceImpl.selectOptions）；既有 Issue 仍展示；但类型无停用 API/UI（见缺口 G5） |
+| 8 | 停用类型后不可用于新建 | 【抽查】+【补齐重验】 | PASS | 类型管理入口补齐后经 API 停用类型：options 过滤 enabled=1，新建 Issue 类型下拉不再出现；既有 Issue 仍展示（accept-gapsG.mjs 47/47；初验 SQL 造数口径同逻辑） |
 | 9 | 标题为空被拒绝 | 【脚本】 | PASS | verify-api.mjs"空标题被拒绝" |
 | 10 | 连续编号 | 【脚本】 | PASS | verify-api.mjs NRM-1/NRM-2；ACCEPT-1..6 亦连续 |
 | 11 | 编辑经办人 | 【脚本】 | PASS | verify-api.mjs"更新 Issue 经办人成功" |
 | 12 | 删除父级级联子任务 | 【脚本】 | PASS | verify-api.mjs"删除后 NRM-1 与其子任务均不可见" |
-| 13 | 创建 Epic 并挂载 Issue | 【SQL造数】 | **FAIL（创建侧）** | jira_epic 无任何 insert 调用/CRUD API/UI（见缺口 G4）；挂载与统计读取侧正常（SQL 插入 Epic 后 issue edit epicId 成功、Epic 面板 2/2 100%） |
+| 13 | 创建 Epic 并挂载 Issue | 【补齐重验】+【浏览器】 | PASS | Epic CRUD 补齐（POST /api/jira/epic）：浏览器 Epic 面板"新建 Epic"创建「支付域」成功（卡片出现+新增成功提示）；挂载：Issue 编辑 epicId 成功；Epic 面板完成度统计正确（初验读取侧 2/2 100% 亦复验） |
 | 14 | 三层结构被拒绝 | 【脚本】+【单测】 | PASS | verify-api.mjs；JiraValidatorsTest.subtaskUnderSubtaskShouldBeRejected |
-| 15 | 标签去重 | 【抽查】+（已修复） | PASS（修复后）/ 管理入口缺失 | 原 API 提交 labelIds"1,1"重复落库（缺陷）；已修复 normalizeLabelIds（创建+编辑路径去重）并复验通过；但标签无创建/维护 API/UI（见缺口 G2） |
-| 16 | 按组件默认经办人指派 | 【SQL造数】 | 逻辑 PASS / 管理入口缺失 | SQL 插入组件（默认经办人 zhangwei）→ 建 Issue 未指定经办人 → 经办人=张伟(研发负责人)（accept-gaps3.mjs B8）；组件无创建/维护 API/UI（见缺口 G3） |
-| 17 | 阻塞关联双向展示 | — | **FAIL** | jira_issue_link 仅 DDL/实体/Mapper，无 service/controller/前端入口，功能未实现（见缺口 G1） |
+| 15 | 标签去重 | 【抽查】+【补齐重验】 | PASS | normalizeLabelIds 去重（创建+编辑路径，初验已修复并复验）；标签管理入口补齐（POST /api/jira/label + 设置页标签标签页），浏览器新建标签「前端」成功；JiraMaintenanceServiceTest 覆盖项目内名称唯一与删除从 label_ids 移除 |
+| 16 | 按组件默认经办人指派 | 【抽查】+【补齐重验】 | PASS | 组件管理入口补齐（POST /api/jira/component + 设置页组件标签页）：API 创建组件（默认经办人）→ 建 Issue 未指定经办人 → 经办人为组件默认经办人（accept-gapsG.mjs B8 同口径复验）；默认经办人存在性校验单测覆盖 |
+| 17 | 阻塞关联双向展示 | 【补齐重验】+【浏览器】 | PASS | JiraIssueLinkService/Controller/前端入口补齐：GBR-2 创建 BLOCKS 关联到 GBR-1 → 双方详情页均展示（GBR-2"阻塞 GBR-1"/GBR-1"被 GBR-2 阻塞"，direction OUT/IN）；浏览器双向走查通过；校验（类型/自关联/同项目/重复/对称反向）与数据权限过滤均有单测覆盖 |
 | 18 | 批量转迁部分失败 | 【单测】 | PASS | JiraTransitionCheckTest.bulkTransitionRejectedWhenAnyIssueMissingRule（整批回滚）+ verify-workflow.mjs 批量 20 条成功路径 |
 | 19 | 描述含脚本的渲染 | 【单测】+【浏览器】 | PASS | 浏览器：ACCEPT-1 描述含 `<script>alert(1)</script>`，渲染为纯文本、DOM 0 个 script 元素、无弹窗 |
 
@@ -138,7 +138,7 @@
 
 | # | Scenario | 验证方式 | 结果 | 证据 |
 | --- | --- | --- | --- | --- |
-| 1 | 状态归类别 | 【脚本】 | PASS（预置状态口径） | 项目预置状态携带类别（待验收→DOING），看板/累计流按类别聚合已验；自定义状态创建无管理入口（缺口 G6） |
+| 1 | 状态归类别 | 【脚本】+【补齐重验】 | PASS | 预置状态类别（待验收→DOING）看板/累计流聚合已验；状态管理入口补齐（POST /api/jira/status，类别 TODO/DOING/DONE 校验）：自定义状态创建→归类别→看板列映射正常（accept-gapsG.mjs + JiraMaintenanceServiceTest 类别校验/被引用保护用例） |
 | 2 | 缺必填字段被拒 | 【单测】+【脚本】 | PASS | JiraTransitionCheckTest.requiredAssigneeMissingRejected；verify-workflow.mjs |
 | 3 | 角色不匹配被拒 | 【单测】+【脚本】 | PASS | JiraTransitionCheckTest.roleMismatchRejected |
 | 4 | 看板拖拽转迁写历史 | 【浏览器】+【抽查】 | PASS | ACCEPT-1 历史"状态：待办 → 进行中，source=BOARD，操作人 admin" |
@@ -230,18 +230,44 @@
 3. **项目设置页写按钮无权限隐藏**（web/src/views/jira/setting/index.vue）："新建字段/新建转迁规则/新建自动化规则/注册 Webhook"及各行"编辑/删除/选项管理/类型绑定"未挂权限。修复：canAddField/canEditField/canRemoveField/canEditWorkflow/canEditAutomation/canEditWebhook + v-if。
 4. **标签去重未实现**（server …/JiraIssueServiceImpl.java）：API 提交 labelIds"1,1"会原样落库，labelNames 显示"后端,后端"。修复：新增 normalizeLabelIds（split→trim→distinct→join），在创建与更新两条路径调用；修复后"1,1"落库为"1"。修复后全量测试 284/284 通过，前端 build 通过。
 
-## 验收发现的缺口（FAIL / Requirement 级，未修复，需决策）
+## 验收发现的缺口（初验结论；G1-G6 已全部由任务 2A 补齐并重验，见文末「2A 维护入口补齐重验」节）
 
-| 编号 | 缺口 | 影响 Scenario | 现状证据 |
+| 编号 | 缺口 | 影响 Scenario | 补齐情况（2A） |
 | --- | --- | --- | --- |
-| G1 | **Issue 关联（阻塞/重复/关联）未实现**：jira_issue_link 仅有 DDL（jira-module.sql:177）+ 实体 + Mapper，全代码库无任何 service/controller/前端引用 | project-and-issues「阻塞关联双向展示」**FAIL**；Requirement「Issue 关联」整条未实现 | grep JiraIssueLinkMapper 仅 mapper 自身；前端无关联 Issue 入口 |
-| G2 | **标签管理无入口**：jira_label 仅 DDL + 读取（options 下拉/fillLabelNames/JQL），无创建/编辑/删除 API/UI，无种子数据 | Requirement「标签管理」的"项目内维护"未实现；「标签去重」逻辑已修复通过但只能 SQL 造数验证 | labelMapper 全库仅 select 调用 |
-| G3 | **组件管理无入口**：jira_component 仅 DDL + 读取 + 默认经办人兜底逻辑，无创建/维护 API/UI | Requirement「组件管理」的"项目内维护"未实现；「按组件默认经办人指派」逻辑通过（SQL 造数） | componentMapper 全库仅 select 调用 |
-| G4 | **Epic 创建无入口**：jira_epic 仅 DDL + 读取（面板统计/路线图分组/issue 表单 Epic 下拉），epicMapper.insert 全库 0 次调用 | project-and-issues「创建 Epic 并挂载 Issue」**FAIL**（创建侧）；挂载/统计读取侧正常 | JiraEpicController 仅 GET /stat |
-| G5 | **Issue 类型维护无入口**：类型仅在项目创建时预置 4 类，无新增/停用 API/UI（停用过滤逻辑正确） | Requirement「Issue 类型定义」的"类型可新增与停用"未实现；「停用类型后不可用于新建」逻辑通过（SQL 造数） | typeMapper.insert 仅 JiraProjectServiceImpl.initProjectDefaults |
-| G6 | **状态维护无入口**：状态仅预置 4 个，无自定义状态创建 API/UI（类别聚合逻辑正确） | Requirement「状态定义」的"项目维护自己的状态集/可修改"未实现；「状态归类别」按预置口径通过 | statusMapper.insert 仅 initProjectDefaults |
+| G1 | **Issue 关联（阻塞/重复/关联）未实现**：jira_issue_link 仅有 DDL + 实体 + Mapper | project-and-issues「阻塞关联双向展示」FAIL；Requirement「Issue 关联」整条未实现 | ✅ 已补齐：JiraIssueLinkServiceImpl（类型/自关联/同项目/重复/对称反向校验、复活语义、双向查询、数据权限过滤）+ /api/jira/issue/link 三接口 + 详情页关联区块；重验 PASS |
+| G2 | **标签管理无入口**：jira_label 仅 DDL + 读取 | Requirement「标签管理」的"项目内维护"未实现 | ✅ 已补齐：/api/jira/label CRUD（删除从所有 Issue 的 label_ids 移除）+ 设置页标签标签页；重验 PASS |
+| G3 | **组件管理无入口**：jira_component 仅 DDL + 读取 + 默认经办人兜底 | Requirement「组件管理」的"项目内维护"未实现 | ✅ 已补齐：/api/jira/component CRUD（默认经办人存在性校验、删除置空 Issue 组件归属）+ 设置页组件标签页；重验 PASS |
+| G4 | **Epic 创建无入口**：jira_epic 仅 DDL + 读取 | project-and-issues「创建 Epic 并挂载 Issue」FAIL（创建侧） | ✅ 已补齐：/api/jira/epic CRUD + Epic 面板新建/编辑/删除弹窗；浏览器创建「支付域」成功；重验 PASS |
+| G5 | **Issue 类型维护无入口**：类型仅项目创建时预置 | Requirement「Issue 类型定义」的"类型可新增与停用"未实现 | ✅ 已补齐：/api/jira/issue-type CRUD（新增/编辑/停用/删除，被引用保护）+ 设置页 Issue 类型标签页（启用开关）；重验 PASS |
+| G6 | **状态维护无入口**：状态仅预置 | Requirement「状态定义」的"项目维护自己的状态集"未实现 | ✅ 已补齐：/api/jira/status CRUD（新增/编辑/排序、类别校验、被引用保护）+ 设置页状态标签页；重验 PASS |
 
-结论：111 个 Scenario 中 105 个 PASS、2 个 FAIL（G1/G4）、4 个"逻辑通过但 Requirement 管理入口缺失"（G2/G3/G5/G6）。G1-G6 均为"第二阶段管理入口"型缺口（读取/校验逻辑完备，缺维护性 CRUD），修复需新增 service/controller/权限/前端（每组约一个任务组工作量），超出小缺陷范畴，按指示停下汇报。
+初验结论（存档）：111 个 Scenario 中 105 个 PASS、2 个 FAIL（G1/G4）、4 个"逻辑通过但 Requirement 管理入口缺失"（G2/G3/G5/G6），按指示停下汇报。补齐后终验结论：**111/111 全部 PASS**，tasks.md 12.1 已勾选。
+
+## 2A 维护入口补齐重验（G1-G6，验收人 impl-groupG-entries，2026-12-13）
+
+初验发现 G1-G6 缺口后，按平台既有约定补齐 6 组维护性 CRUD 并重验。实现内容与验证证据：
+
+**实现（沿用 R/PageResult/BusinessException/@PreAuthorize、BaseMapper 内联 SQL、BaseEntity+@TableLogic、H2 与 MySQL 双兼容）**：
+- 服务：`IJiraEpicService`、`IJiraLabelService`、`IJiraComponentService`、`IJiraIssueTypeService`、`IJiraStatusService`、`IJiraIssueLinkService` 及 impl（server/src/main/java/com/aip/platform/jira/service[/impl]）；统一模式：项目内名称唯一、归档项目拒绝写、assertIssueWritable；删除策略——标签从所有 Issue 的 label_ids 移除（spec）、Epic/组件删除置空对应 Issue 字段、类型/状态删除走被引用保护（提示引用数量）
+- 控制器：JiraEpicController 扩展 CRUD；新增 JiraLabelController(/api/jira/label)、JiraComponentController(/api/jira/component)、JiraIssueTypeController(/api/jira/issue-type)、JiraStatusController(/api/jira/status)；JiraIssueController 挂 /link/list、POST /link、DELETE /link/{linkId}（权限复用 jira:issue:edit）
+- Issue 关联：类型校验（BLOCKS/DUPLICATES/RELATES）、自关联拒绝、同项目限制、同对同类型重复拒绝（对称类型反向同类型亦拒，BLOCKS 有向反向允许）、uk_link 与逻辑删除共存的复活语义、双方变更留痕（字段"关联"）、selectLinksForIssue 双向（OUT/IN）且对端按数据权限过滤（不可见不显示）
+- 前端：web/src/api/jira.js 维护入口 API；epic/index.vue 新建/编辑/删除弹窗；setting/index.vue 新增 标签/组件/Issue 类型/状态 四个标签页与管理弹窗；issue/detail/index.vue 关联 Issue 区块与添加关联弹窗（同项目远程搜索、排除自己）
+- SQL：jira-module.sql 按钮段追加 80170-80184（15 行，幂等 DELETE+INSERT），本地库重跑执行（MENU_ROWS=118、BUTTON_ROWS=48、UTF-8 十六进制核对）
+
+**验证**：
+- 单测：JiraMaintenanceServiceTest 15 例（H2），删 test-classes 后全量 `mvn test`：**Tests run: 299, Failures: 0, Errors: 0**（284 既有 + 15 新增）
+- 接口抽查：accept-gapsG.mjs **47/47 PASS**（G1/G4 两个原 FAIL 场景、各组 CRUD、lisi 403、清理）
+- 前端 `npm run build` ✓
+- 浏览器走查（admin@5173）：登录 → Epic 面板新建「支付域」成功 → GBR-1/GBR-2 双向展示"阻塞/被阻塞" → 详情页添加关联弹窗远程搜索并关联成功 → 设置页 9 个标签页渲染、新建标签「前端」成功 → BrowserConsole 0 error
+
+**偏离 spec 的决定**（spec 未明确规定处）：
+1. Epic/组件删除策略采用"置空引用字段 + 逻辑删除"（与标签一致的保守语义，Issue 不受影响）
+2. 对称类型（RELATES/DUPLICATES）反向同类型视为重复（spec 仅说"同一对同类型"）
+3. Issue 间关联限同项目（跨项目对端编号与数据权限语义未定义）
+4. 关联权限复用 jira:issue:edit（spec 未声明独立权限）
+5. 权限命名 jira:epic/label/component/type/status:{add|edit|remove}（沿 design D12 风格）
+
+**技术要点（坑位记录）**：MyBatis-Plus updateById 不写 null 字段（标签清空须 LambdaUpdateWrapper set）；H2 外部 JDBC 改库后需 session.clearCache() 破一级缓存；@RequiredArgsConstructor 加字段后 report/workflow 测试基座构造调用补参；AccessDeniedException 经 GlobalExceptionHandler 转为 HTTP 200 + body code 403（断言查 body code）。
 
 ## 验收数据清理（已执行）
 
@@ -251,3 +277,4 @@
 - 同步生成的 work_log（log_id=15，【JIRA ACCEPT-1】定位 500 根因）：del_flag=2
 - sys_config jira.worklog.sync = false（开关已关）
 - 为走查临时授予 role 2/3 的 JIRA 菜单/按钮权限（sys_role_menu 36 行）已全部回收，恢复"jira-module.sql 仅超管授权"原状
+- 2A 重验数据（独立项目 GBR/GQA 及其 Issue/标签/组件/类型/状态/关联）：API 删除 + SQL 复核 remaining live = 0；临时授权与新增按钮权限均未越出超管授权基线（jira-module.sql 幂等段可独立重放）

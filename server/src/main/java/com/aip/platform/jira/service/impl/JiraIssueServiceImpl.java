@@ -28,6 +28,7 @@ import com.aip.platform.jira.mapper.JiraProjectMapper;
 import com.aip.platform.jira.mapper.JiraStatusMapper;
 import com.aip.platform.jira.notify.JiraNotifyService;
 import com.aip.platform.jira.service.IJiraFieldService;
+import com.aip.platform.jira.service.IJiraIssueLinkService;
 import com.aip.platform.jira.service.IJiraIssueService;
 import com.aip.platform.jira.service.IJiraProjectService;
 import com.aip.platform.jira.service.IJiraVersionService;
@@ -78,6 +79,7 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
     private final JiraWebhookService webhookService;
     private final IJiraVersionService versionService;
     private final com.aip.platform.jira.work.JiraWorkBridgeService workBridge;
+    private final IJiraIssueLinkService issueLinkService;
 
     @Override
     public PageResult<JiraIssue> selectPage(PageQuery query, JiraIssue q) {
@@ -132,6 +134,8 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
         issue.setFieldValues(fieldService.resolveIssueValues(issueId));
         // 关联工作任务摘要（标题/状态/负责人，只读单向引用）
         workBridge.fillTaskSummary(issue);
+        // Issue 间关联（双向展示：发起 + 被指向；对端不可见时服务端过滤）
+        issue.setLinks(issueLinkService.selectLinksForIssue(issueId));
         return issue;
     }
 
@@ -460,6 +464,8 @@ public class JiraIssueServiceImpl extends ServiceImpl<JiraIssueMapper, JiraIssue
             requireIssue(id);
             // 级联逻辑删除子任务
             baseMapper.deleteChildren(id);
+            // 级联逻辑删除 Issue 间关联（阻塞/重复/关联）
+            issueLinkService.deleteLinksByIssue(id);
             n += baseMapper.deleteById(id);
         }
         return n;

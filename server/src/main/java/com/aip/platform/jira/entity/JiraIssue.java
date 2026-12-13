@@ -173,6 +173,10 @@ public class JiraIssue extends BaseEntity {
     @TableField(exist = false)
     private List<com.aip.platform.jira.vo.JiraFieldValueVO> fieldValues;
 
+    /** Issue 关联（详情双向展示：发起 + 被指向，Service 回填） */
+    @TableField(exist = false)
+    private List<com.aip.platform.jira.vo.JiraIssueLinkVO> links;
+
     // ==================== 非数据库字段（更新链路元数据） ====================
 
     /**

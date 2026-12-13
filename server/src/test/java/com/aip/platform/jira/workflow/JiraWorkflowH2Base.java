@@ -354,7 +354,9 @@ public abstract class JiraWorkflowH2Base {
                         session.getMapper(JiraIssueMapper.class),
                         session.getMapper(com.aip.platform.work.mapper.WorkTaskMapper.class),
                         projectService,
-                        historyService));
+                        historyService),
+                // Issue 间关联（维护入口测试单独覆盖；此链路 mock 放行）
+                Mockito.mock(com.aip.platform.jira.service.IJiraIssueLinkService.class));
         // ServiceImpl.baseMapper 为 Spring 注入字段，手动构造时反射补齐
         try {
             java.lang.reflect.Field bm = com.baomidou.mybatisplus.extension.service.impl.ServiceImpl.class

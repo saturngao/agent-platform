@@ -175,6 +175,117 @@
           </div>
         </el-tab-pane>
 
+        <!-- ============ 标签管理（验收缺口 G2） ============ -->
+        <el-tab-pane label="标签" name="label">
+          <el-table v-loading="labelLoading" :data="labelRows" border>
+            <el-table-column label="标签名" prop="name" width="160" />
+            <el-table-column label="颜色" width="110" align="center">
+              <template #default="{ row }">
+                <span class="label-dot" :style="{ background: row.color || '#909399' }" />
+                <span style="margin-left: 6px">{{ row.color || '-' }}</span>
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="150" fixed="right" align="center">
+              <template #default="{ row }">
+                <el-button v-if="canEditLabel" link type="primary" @click="openEditLabel(row)">编辑</el-button>
+                <el-button v-if="canRemoveLabel" link type="danger" @click="handleDeleteLabel(row)">删除</el-button>
+              </template>
+            </el-table-column>
+            <template #empty>
+              <div class="empty-tip">暂无标签（Issue 表单的标签下拉数据源）</div>
+            </template>
+          </el-table>
+          <div class="table-toolbar">
+            <el-button v-if="canAddLabel" type="primary" :icon="Plus" :disabled="!projectId" @click="openAddLabel">新建标签</el-button>
+          </div>
+        </el-tab-pane>
+
+        <!-- ============ 组件管理（验收缺口 G3） ============ -->
+        <el-tab-pane label="组件" name="component">
+          <el-table v-loading="componentLoading" :data="componentRows" border>
+            <el-table-column label="组件名" prop="name" width="160" />
+            <el-table-column label="描述" prop="description" min-width="200" show-overflow-tooltip>
+              <template #default="{ row }">{{ row.description || '-' }}</template>
+            </el-table-column>
+            <el-table-column label="默认经办人" width="130" align="center">
+              <template #default="{ row }">{{ row.defaultAssigneeName || '-' }}</template>
+            </el-table-column>
+            <el-table-column label="操作" width="150" fixed="right" align="center">
+              <template #default="{ row }">
+                <el-button v-if="canEditComponent" link type="primary" @click="openEditComponent(row)">编辑</el-button>
+                <el-button v-if="canRemoveComponent" link type="danger" @click="handleDeleteComponent(row)">删除</el-button>
+              </template>
+            </el-table-column>
+            <template #empty>
+              <div class="empty-tip">暂无组件（Issue 归属组件且未指定经办人时按默认经办人填入）</div>
+            </template>
+          </el-table>
+          <div class="table-toolbar">
+            <el-button v-if="canAddComponent" type="primary" :icon="Plus" :disabled="!projectId" @click="openAddComponent">新建组件</el-button>
+          </div>
+        </el-tab-pane>
+
+        <!-- ============ Issue 类型（验收缺口 G5） ============ -->
+        <el-tab-pane label="Issue 类型" name="type">
+          <el-table v-loading="typeLoading" :data="typeRows" border>
+            <el-table-column label="类型名" prop="name" width="120" />
+            <el-table-column label="图标" prop="icon" width="110" align="center">
+              <template #default="{ row }">{{ row.icon || '-' }}</template>
+            </el-table-column>
+            <el-table-column label="颜色" width="100" align="center">
+              <template #default="{ row }">{{ row.color || '-' }}</template>
+            </el-table-column>
+            <el-table-column label="允许子任务" width="110" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" :type="row.enableSubtask ? 'success' : 'info'">{{ row.enableSubtask ? '允许' : '禁止' }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="启用" width="90" align="center">
+              <template #default="{ row }">
+                <el-switch :model-value="row.enabled === 1" :disabled="!canEditType" @change="toggleType(row, $event)" />
+              </template>
+            </el-table-column>
+            <el-table-column label="排序" prop="sort" width="80" align="center" />
+            <el-table-column label="操作" width="150" fixed="right" align="center">
+              <template #default="{ row }">
+                <el-button v-if="canEditType" link type="primary" @click="openEditType(row)">编辑</el-button>
+                <el-button v-if="canRemoveType" link type="danger" @click="handleDeleteType(row)">删除</el-button>
+              </template>
+            </el-table-column>
+            <template #empty>
+              <div class="empty-tip">暂无类型（停用后不可用于新建，既有 Issue 不受影响）</div>
+            </template>
+          </el-table>
+          <div class="table-toolbar">
+            <el-button v-if="canAddType" type="primary" :icon="Plus" :disabled="!projectId" @click="openAddType">新增类型</el-button>
+          </div>
+        </el-tab-pane>
+
+        <!-- ============ 状态（验收缺口 G6） ============ -->
+        <el-tab-pane label="状态" name="status">
+          <el-table v-loading="statusLoading" :data="statusRows" border>
+            <el-table-column label="状态名" prop="name" width="140" />
+            <el-table-column label="类别" width="130" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" :type="categoryTag(row.category)">{{ categoryLabel(row.category) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="排序" prop="sort" width="80" align="center" />
+            <el-table-column label="操作" width="150" fixed="right" align="center">
+              <template #default="{ row }">
+                <el-button v-if="canEditStatus" link type="primary" @click="openEditStatus(row)">编辑</el-button>
+                <el-button v-if="canRemoveStatus" link type="danger" @click="handleDeleteStatus(row)">删除</el-button>
+              </template>
+            </el-table-column>
+            <template #empty>
+              <div class="empty-tip">暂无状态（报表与看板按 TODO/DOING/DONE 类别聚合）</div>
+            </template>
+          </el-table>
+          <div class="table-toolbar">
+            <el-button v-if="canAddStatus" type="primary" :icon="Plus" :disabled="!projectId" @click="openAddStatus">新增状态</el-button>
+          </div>
+        </el-tab-pane>
+
         <el-tab-pane label="导入导出" name="transfer">
           <el-alert type="info" :closable="false" show-icon style="margin-bottom: 12px"
             title="CSV 批量导入 Issue：先下载模板，在列头下填写数据（示例行请删除或修改）；单次上限 1000 行，任一行校验失败整批不入库。" />
@@ -453,6 +564,96 @@
         <el-table-column label="时间" prop="createTime" width="170" />
       </el-table>
     </el-dialog>
+
+    <!-- 新建/编辑标签 -->
+    <el-dialog v-model="labelOpen" :title="labelForm.labelId ? '编辑标签' : '新建标签'" width="440px" append-to-body destroy-on-close>
+      <el-form ref="labelRef" :model="labelForm" :rules="labelRules" label-width="80px">
+        <el-form-item label="标签名" prop="name">
+          <el-input v-model="labelForm.name" maxlength="50" show-word-limit placeholder="如 后端 / 性能" />
+        </el-form-item>
+        <el-form-item label="颜色">
+          <el-color-picker v-model="labelForm.color" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="labelOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitLabel">确 定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 新建/编辑组件 -->
+    <el-dialog v-model="componentOpen" :title="componentForm.componentId ? '编辑组件' : '新建组件'" width="480px" append-to-body destroy-on-close>
+      <el-form ref="componentRef" :model="componentForm" :rules="componentRules" label-width="100px">
+        <el-form-item label="组件名" prop="name">
+          <el-input v-model="componentForm.name" maxlength="100" show-word-limit placeholder="如 网关" />
+        </el-form-item>
+        <el-form-item label="描述">
+          <el-input v-model="componentForm.description" type="textarea" :rows="2" maxlength="500" show-word-limit placeholder="组件职责说明" />
+        </el-form-item>
+        <el-form-item label="默认经办人">
+          <el-select v-model="componentForm.defaultAssigneeId" placeholder="无（可空）" clearable filterable style="width: 100%">
+            <el-option v-for="m in memberOptions" :key="m.userId" :label="m.nickname || m.username" :value="m.userId" />
+          </el-select>
+          <div class="form-tip">创建 Issue 归属该组件且未指定经办人时按默认经办人填入</div>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="componentOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitComponent">确 定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 新建/编辑 Issue 类型 -->
+    <el-dialog v-model="typeOpen" :title="typeForm.typeId ? '编辑 Issue 类型' : '新增 Issue 类型'" width="480px" append-to-body destroy-on-close>
+      <el-form ref="typeRef" :model="typeForm" :rules="typeRules" label-width="100px">
+        <el-form-item label="类型名" prop="name">
+          <el-input v-model="typeForm.name" maxlength="50" show-word-limit placeholder="如 需求" />
+        </el-form-item>
+        <el-form-item label="图标">
+          <el-input v-model="typeForm.icon" placeholder="如 EPIC / TASK（展示用）" />
+        </el-form-item>
+        <el-form-item label="颜色">
+          <el-select v-model="typeForm.color" clearable placeholder="无" style="width: 100%">
+            <el-option v-for="c in typeColorOptions" :key="c" :label="c" :value="c" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="允许子任务">
+          <el-switch v-model="typeForm.enableSubtask" active-text="允许" inactive-text="禁止" />
+          <div class="form-tip">关闭后该类型下不能再挂子任务（既有子任务不受影响）</div>
+        </el-form-item>
+        <el-form-item label="排序">
+          <el-input-number v-model="typeForm.sort" :min="0" style="width: 100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="typeOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitType">确 定</el-button>
+      </template>
+    </el-dialog>
+
+    <!-- 新建/编辑状态 -->
+    <el-dialog v-model="statusOpen" :title="statusForm.statusId ? '编辑状态' : '新增状态'" width="440px" append-to-body destroy-on-close>
+      <el-form ref="statusRef" :model="statusForm" :rules="statusRules" label-width="80px">
+        <el-form-item label="状态名" prop="name">
+          <el-input v-model="statusForm.name" maxlength="50" show-word-limit placeholder="如 待验收" />
+        </el-form-item>
+        <el-form-item label="类别" prop="category">
+          <el-select v-model="statusForm.category" style="width: 100%">
+            <el-option label="待办（TODO）" value="TODO" />
+            <el-option label="进行中（DOING）" value="DOING" />
+            <el-option label="完成（DONE）" value="DONE" />
+          </el-select>
+          <div class="form-tip">类别是报表与看板的聚合口径，创建后可改</div>
+        </el-form-item>
+        <el-form-item label="排序">
+          <el-input-number v-model="statusForm.sort" :min="0" style="width: 100%" />
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="statusOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitStatus">确 定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
@@ -466,6 +667,10 @@ import {
   listTransitions, addTransition, editTransition, delTransition,
   listAutomation, addAutomation, editAutomation, enableAutomation, delAutomation,
   listWebhooks, addWebhook, editWebhook, enableWebhook, delWebhook, webhookLogs,
+  listLabels, addLabel, editLabel, delLabel,
+  listComponents, addComponent, editComponent, delComponent,
+  listIssueTypes, addIssueType, editIssueType, delIssueType,
+  listStatuses, addStatus, editStatus, delStatus,
   importTemplate, importIssues
 } from '@/api/jira'
 import { allProjects, projectMembers, issueOptions } from '@/api/jira'
@@ -484,6 +689,18 @@ const canRemoveField = computed(() => hasPerm('jira:field:remove'))
 const canEditWorkflow = computed(() => hasPerm('jira:workflow:edit'))
 const canEditAutomation = computed(() => hasPerm('jira:automation:edit'))
 const canEditWebhook = computed(() => hasPerm('jira:webhook:edit'))
+const canAddLabel = computed(() => hasPerm('jira:label:add'))
+const canEditLabel = computed(() => hasPerm('jira:label:edit'))
+const canRemoveLabel = computed(() => hasPerm('jira:label:remove'))
+const canAddComponent = computed(() => hasPerm('jira:component:add'))
+const canEditComponent = computed(() => hasPerm('jira:component:edit'))
+const canRemoveComponent = computed(() => hasPerm('jira:component:remove'))
+const canAddType = computed(() => hasPerm('jira:type:add'))
+const canEditType = computed(() => hasPerm('jira:type:edit'))
+const canRemoveType = computed(() => hasPerm('jira:type:remove'))
+const canAddStatus = computed(() => hasPerm('jira:status:add'))
+const canEditStatus = computed(() => hasPerm('jira:status:edit'))
+const canRemoveStatus = computed(() => hasPerm('jira:status:remove'))
 
 const submitting = ref(false)
 const projects = ref([])
@@ -673,6 +890,10 @@ function reloadActiveTab() {
   if (activeTab.value === 'transition') fetchTransitions()
   if (activeTab.value === 'automation') fetchAutomation()
   if (activeTab.value === 'webhook') fetchWebhooks()
+  if (activeTab.value === 'label') fetchLabels()
+  if (activeTab.value === 'component') fetchComponents()
+  if (activeTab.value === 'type') fetchTypes()
+  if (activeTab.value === 'status') fetchStatuses()
 }
 function openAddField() {
   fieldForm_.value = defaultFieldForm()
@@ -1172,6 +1393,259 @@ function openLogs(row) {
   })
 }
 
+/* ------------------------------ 标签管理（G2） ------------------------------ */
+
+const labelLoading = ref(false)
+const labelRows = ref([])
+const labelOpen = ref(false)
+const labelRef = ref()
+const defaultLabelForm = () => ({ labelId: undefined, name: '', color: '#409eff' })
+const labelForm = ref(defaultLabelForm())
+const labelRules = { name: [{ required: true, message: '标签名不能为空', trigger: 'blur' }] }
+
+function fetchLabels() {
+  if (!projectId.value) {
+    labelRows.value = []
+    return
+  }
+  labelLoading.value = true
+  listLabels(projectId.value)
+    .then((res) => { labelRows.value = res || [] })
+    .finally(() => { labelLoading.value = false })
+}
+function openAddLabel() {
+  labelForm.value = defaultLabelForm()
+  labelOpen.value = true
+}
+function openEditLabel(row) {
+  labelForm.value = { labelId: row.labelId, name: row.name, color: row.color || '#409eff' }
+  labelOpen.value = true
+}
+function submitLabel() {
+  labelRef.value.validate((valid) => {
+    if (!valid) return
+    submitting.value = true
+    const f = labelForm.value
+    const api = f.labelId
+      ? editLabel({ labelId: f.labelId, name: f.name, color: f.color })
+      : addLabel({ projectId: projectId.value, name: f.name, color: f.color })
+    api
+      .then(() => {
+        ElMessage.success(f.labelId ? '已保存' : '新增成功')
+        labelOpen.value = false
+        fetchLabels()
+      })
+      .finally(() => { submitting.value = false })
+  })
+}
+function handleDeleteLabel(row) {
+  ElMessageBox.confirm(`确认删除标签「${row.name}」？它将从所有 Issue 的标签中移除，Issue 本身不受影响。`, '警告', { type: 'warning' }).then(() => {
+    delLabel(row.labelId).then(() => {
+      ElMessage.success('删除成功')
+      fetchLabels()
+    })
+  })
+}
+
+/* ------------------------------ 组件管理（G3） ------------------------------ */
+
+const componentLoading = ref(false)
+const componentRows = ref([])
+const componentOpen = ref(false)
+const componentRef = ref()
+const defaultComponentForm = () => ({ componentId: undefined, name: '', description: '', defaultAssigneeId: undefined })
+const componentForm = ref(defaultComponentForm())
+const componentRules = { name: [{ required: true, message: '组件名不能为空', trigger: 'blur' }] }
+
+function fetchComponents() {
+  if (!projectId.value) {
+    componentRows.value = []
+    return
+  }
+  componentLoading.value = true
+  listComponents(projectId.value)
+    .then((res) => { componentRows.value = res || [] })
+    .finally(() => { componentLoading.value = false })
+}
+function openAddComponent() {
+  componentForm.value = defaultComponentForm()
+  componentOpen.value = true
+}
+function openEditComponent(row) {
+  componentForm.value = {
+    componentId: row.componentId,
+    name: row.name,
+    description: row.description || '',
+    defaultAssigneeId: row.defaultAssigneeId || undefined
+  }
+  componentOpen.value = true
+}
+function submitComponent() {
+  componentRef.value.validate((valid) => {
+    if (!valid) return
+    submitting.value = true
+    const f = componentForm.value
+    const api = f.componentId
+      ? editComponent({ componentId: f.componentId, name: f.name, description: f.description, defaultAssigneeId: f.defaultAssigneeId || null })
+      : addComponent({ projectId: projectId.value, name: f.name, description: f.description, defaultAssigneeId: f.defaultAssigneeId || null })
+    api
+      .then(() => {
+        ElMessage.success(f.componentId ? '已保存' : '新增成功')
+        componentOpen.value = false
+        fetchComponents()
+      })
+      .finally(() => { submitting.value = false })
+  })
+}
+function handleDeleteComponent(row) {
+  ElMessageBox.confirm(`确认删除组件「${row.name}」？引用它的 Issue 将移出该组件归属。`, '警告', { type: 'warning' }).then(() => {
+    delComponent(row.componentId).then(() => {
+      ElMessage.success('删除成功')
+      fetchComponents()
+    })
+  })
+}
+
+/* ---------------------------- Issue 类型（G5） ---------------------------- */
+
+const typeLoading = ref(false)
+const typeRows = ref([])
+const typeOpen = ref(false)
+const typeRef = ref()
+const typeColorOptions = ['primary', 'success', 'warning', 'danger', 'info']
+const defaultTypeForm = () => ({ typeId: undefined, name: '', icon: '', color: '', enableSubtask: true, sort: undefined })
+const typeForm = ref(defaultTypeForm())
+const typeRules = { name: [{ required: true, message: '类型名不能为空', trigger: 'blur' }] }
+
+function fetchTypes() {
+  if (!projectId.value) {
+    typeRows.value = []
+    return
+  }
+  typeLoading.value = true
+  listIssueTypes(projectId.value)
+    .then((res) => { typeRows.value = res || [] })
+    .finally(() => { typeLoading.value = false })
+}
+function openAddType() {
+  typeForm.value = { ...defaultTypeForm() }
+  typeOpen.value = true
+}
+function openEditType(row) {
+  typeForm.value = {
+    typeId: row.typeId,
+    name: row.name,
+    icon: row.icon || '',
+    color: row.color || '',
+    enableSubtask: row.enableSubtask === 1,
+    sort: row.sort
+  }
+  typeOpen.value = true
+}
+function submitType() {
+  typeRef.value.validate((valid) => {
+    if (!valid) return
+    submitting.value = true
+    const f = typeForm.value
+    const data = {
+      typeId: f.typeId,
+      name: f.name,
+      icon: f.icon || '',
+      color: f.color || '',
+      enableSubtask: f.enableSubtask ? 1 : 0,
+      sort: f.sort
+    }
+    const api = f.typeId ? editIssueType(data) : addIssueType({ ...data, projectId: projectId.value })
+    api
+      .then(() => {
+        ElMessage.success(f.typeId ? '已保存' : '新增成功')
+        typeOpen.value = false
+        fetchTypes()
+      })
+      .finally(() => { submitting.value = false })
+  })
+}
+function toggleType(row, enabled) {
+  editIssueType({ typeId: row.typeId, enabled: enabled ? 1 : 0 })
+    .then(() => {
+      row.enabled = enabled ? 1 : 0
+      ElMessage.success(enabled ? '已启用' : '已停用（不可用于新建，既有 Issue 不受影响）')
+    })
+    .catch(() => { /* 拦截器已提示 */ })
+}
+function handleDeleteType(row) {
+  ElMessageBox.confirm(`确认删除类型「${row.name}」？被 Issue 或字段绑定引用时将被拒绝。`, '警告', { type: 'warning' }).then(() => {
+    delIssueType(row.typeId).then(() => {
+      ElMessage.success('删除成功')
+      fetchTypes()
+    })
+  })
+}
+
+/* ------------------------------ 状态（G6） ------------------------------ */
+
+const statusLoading = ref(false)
+const statusRows = ref([])
+const statusOpen = ref(false)
+const statusRef = ref()
+const defaultStatusForm = () => ({ statusId: undefined, name: '', category: 'TODO', sort: undefined })
+const statusForm = ref(defaultStatusForm())
+const statusRules = {
+  name: [{ required: true, message: '状态名不能为空', trigger: 'blur' }],
+  category: [{ required: true, message: '请选择类别', trigger: 'change' }]
+}
+
+function categoryLabel(c) {
+  return { TODO: '待办', DOING: '进行中', DONE: '完成' }[c] || c
+}
+function categoryTag(c) {
+  return { TODO: 'info', DOING: 'primary', DONE: 'success' }[c] || 'info'
+}
+
+function fetchStatuses() {
+  if (!projectId.value) {
+    statusRows.value = []
+    return
+  }
+  statusLoading.value = true
+  listStatuses(projectId.value)
+    .then((res) => { statusRows.value = res || [] })
+    .finally(() => { statusLoading.value = false })
+}
+function openAddStatus() {
+  statusForm.value = { ...defaultStatusForm() }
+  statusOpen.value = true
+}
+function openEditStatus(row) {
+  statusForm.value = { statusId: row.statusId, name: row.name, category: row.category, sort: row.sort }
+  statusOpen.value = true
+}
+function submitStatus() {
+  statusRef.value.validate((valid) => {
+    if (!valid) return
+    submitting.value = true
+    const f = statusForm.value
+    const api = f.statusId
+      ? editStatus({ statusId: f.statusId, name: f.name, category: f.category, sort: f.sort })
+      : addStatus({ projectId: projectId.value, name: f.name, category: f.category, sort: f.sort })
+    api
+      .then(() => {
+        ElMessage.success(f.statusId ? '已保存' : '新增成功')
+        statusOpen.value = false
+        fetchStatuses()
+      })
+      .finally(() => { submitting.value = false })
+  })
+}
+function handleDeleteStatus(row) {
+  ElMessageBox.confirm(`确认删除状态「${row.name}」？被 Issue/转迁规则/看板列引用时将被拒绝。`, '警告', { type: 'warning' }).then(() => {
+    delStatus(row.statusId).then(() => {
+      ElMessage.success('删除成功')
+      fetchStatuses()
+    })
+  })
+}
+
 onMounted(() => {
   allProjects().then((res) => {
     projects.value = res || []
@@ -1202,5 +1676,11 @@ onMounted(() => {
 .transfer-result {
   color: #67c23a;
   font-size: 13px;
+}
+.label-dot {
+  display: inline-block;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
 }
 </style>

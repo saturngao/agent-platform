@@ -17,6 +17,23 @@
 - [x] 2.6 Issue 详情页（静态隐藏路由 `/jira/issue/detail/:issueId`，activeMenu 指向列表）：字段展示、子任务树、markdown 描述渲染（html 关闭防脚本），验证含 `<script>` 的描述不执行
 - [x] 2.7 单元测试：编号生成、任务层级校验、键唯一校验（`server/src/test`，项目首批测试）
 
+## 2A. 维护入口补齐（验收缺口 G1-G6）
+
+> 12.1 集成验收发现 2 个 FAIL（G1 Issue 关联、G4 Epic 创建）与 4 个 Requirement 管理入口缺失（G2 标签 / G3 组件 / G5 Issue 类型 / G6 状态）。读取与校验逻辑此前已通过，本组补齐维护性 CRUD（service + controller + 权限 + 前端入口）。
+
+- [x] G1.1 `IJiraIssueLinkService`/`JiraIssueLinkServiceImpl`：创建/删除关联（BLOCKS/DUPLICATES/RELATES 校验、自关联拒绝、同项目校验、同对同类型重复拒绝、对称类型反向去重、uk_link 与逻辑删除共存的复活语义、双方变更留痕）、`selectLinksForIssue` 双向展示（A 阻塞 B → B 显示"被 A 阻塞"），对端 Issue 按数据权限过滤
+- [x] G1.2 `JiraIssueLinkMapper` 增补 `selectAny`/`resurrect`；`JiraIssue` 实体增加 `links` 非库字段；`JiraIssueServiceImpl.selectById` 回填关联区、`deleteIssues` 级联删除关联；`JiraIssueController` 挂 `/api/jira/issue/link`（list/add/remove，权限复用 `jira:issue:edit`）
+- [x] G1.3 前端 `views/jira/issue/detail/index.vue`：关联 Issue 区块（关系标签 + 编号跳转 + 移除）、添加关联弹窗（类型 + 同项目 Issue 远程搜索）
+- [x] G4.1 `IJiraEpicService` + `/api/jira/epic` CRUD（项目内名称唯一、归档拒绝、删除时引用 Issue 置空 epic_id）
+- [x] G4.2 前端 `views/jira/epic/index.vue`：新建/编辑/删除 Epic 弹窗与按钮（权限 `jira:epic:add/edit/remove`）；Issue 表单 Epic 下拉（options.epics）既有链路核对无误
+- [x] G2.1 `IJiraLabelService` + `/api/jira/label` CRUD（项目内名称唯一；删除从所有 Issue 的 label_ids 移除——spec 标签管理）；前端 `setting/index.vue` 标签管理标签页，Issue 表单标签多选数据源核对已接通
+- [x] G3.1 `IJiraComponentService` + `/api/jira/component` CRUD（项目内名称唯一、默认经办人存在性校验、删除置空 Issue 组件归属；默认经办人兜底指派逻辑既有）；前端 `setting/index.vue` 组件管理标签页
+- [x] G5.1 `IJiraIssueTypeService` + `/api/jira/issue-type` CRUD（新增/编辑/停用/删除；被 Issue 或字段绑定引用时删除拒绝并提示数量；停用过滤逻辑既有）；前端 `setting/index.vue` Issue 类型标签页（含启用开关）
+- [x] G6.1 `IJiraStatusService` + `/api/jira/status` CRUD（新增/编辑/排序；类别 TODO/DOING/DONE 校验；被 Issue/转迁规则/看板列引用时删除拒绝）；前端 `setting/index.vue` 状态标签页
+- [x] G0.1 `sql/jira-module.sql` 按钮段增补 80170-80184（epic/label/component/type/status 的 add/edit/remove 共 15 行，幂等 DELETE+INSERT 段内），本地库重跑执行并验证（BUTTON_ROWS 48、GRANTS_ROLE1 118、UTF-8 存储核对）
+- [x] G0.2 H2 集成测试 `JiraMaintenanceServiceTest`（15 例）：唯一性（Epic/标签/类型/状态/组件 project 内）、被引用保护（类型/状态删除、状态三类引用）、删除联动（标签从 Issue 移除、Epic/组件置空）、关联双向查询、自关联/重复/对称反向拒绝、复活路径、数据权限过滤（非成员不可见对端）、删除 Issue 级联关联；全量 299/299 通过（284 既有 + 15 新增）
+- [x] G0.3 acceptance.md 重验：G4「创建 Epic 并挂载 Issue」、G1「阻塞关联双向展示」两个 FAIL 场景与 G2/G3/G5/G6 缺口对应 Scenario 全部 PASS（接口脚本 + 浏览器走查），12.1 勾选
+
 ## 3. 自定义字段
 
 - [x] 3.1 实现 `jira_field/option/binding` 实体与服务：字段定义、键唯一、类型不可变、选项增删改与被引用保护，接口验证 spec `jira/custom-fields` 定义类场景
@@ -94,9 +111,9 @@
 
 ## 12. 集成验收
 
-- [ ] 12.1 按 11 个 spec 的全部 Scenario 组织人工验收清单逐条过（admin/zhangwei/lisi 三角色），记录结果（见 acceptance.md：105/111 PASS，2 FAIL + 4 个 Requirement 管理入口缺失，待决策 G1-G6）
+- [x] 12.1 按 11 个 spec 的全部 Scenario 组织人工验收清单逐条过（admin/zhangwei/lisi 三角色），记录结果（见 acceptance.md：初验 105/111 + 2 FAIL + 4 入口缺失 → 2A 补齐 G1-G6 后重验 **111/111 全 PASS**）
 - [x] 12.2 回归验证 work 模块零侵入：`/api/work/task`、`/api/work/log`、`/api/work/summary` 响应结构与部署前一致，现有页面操作正常
-- [x] 12.3 全量运行 `server/src/test` 单元测试（JQL/转迁/rank/编号/字段值/通知/CSV）并全部通过；`mvn spring-boot:run` 启动无错误
+- [x] 12.3 全量运行 `server/src/test` 单元测试（JQL/转迁/rank/编号/字段值/通知/CSV）并全部通过（初验 284/284；2A 新增 15 例后复跑 **299/299**）；`mvn spring-boot:run` 启动无错误
 - [x] 12.4 `web` `npm run dev` 完整走通：建项目 → 建 Issue → 看板拖拽 → Sprint 关闭 → 报表 → 工时同步 → AI 建议，全链路无阻断
 
 ## Workflow follow-up

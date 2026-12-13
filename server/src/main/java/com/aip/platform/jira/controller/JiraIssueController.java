@@ -6,8 +6,10 @@ import com.aip.platform.jira.JiraConstants;
 import com.aip.platform.jira.automation.JiraChangeHistoryService;
 import com.aip.platform.jira.entity.JiraChangeHistory;
 import com.aip.platform.jira.entity.JiraIssue;
+import com.aip.platform.jira.service.IJiraIssueLinkService;
 import com.aip.platform.jira.service.IJiraIssueService;
 import com.aip.platform.jira.service.IJiraIssueTransferService;
+import com.aip.platform.jira.vo.JiraIssueLinkVO;
 import com.aip.platform.system.vo.PageParam;
 import lombok.Data;
 import lombok.RequiredArgsConstructor;
@@ -45,6 +47,7 @@ public class JiraIssueController {
     private final JiraChangeHistoryService historyService;
     private final com.aip.platform.jira.work.JiraWorkBridgeService workBridge;
     private final IJiraIssueTransferService transferService;
+    private final IJiraIssueLinkService issueLinkService;
 
     /**
      * Issue 列表（分页）
@@ -154,6 +157,47 @@ public class JiraIssueController {
     public R<Void> linkWorkTask(@RequestBody WorkTaskLinkVO vo) {
         workBridge.linkTask(vo.getIssueId(), vo.getTaskId());
         return R.ok("关联成功");
+    }
+
+    // ==================== Issue 间关联（验收缺口 G1） ====================
+
+    /**
+     * Issue 详情关联区：双向（我发起的 + 指向我的；「阻塞」在两端详情都可见）
+     */
+    @GetMapping({"/link/list", "/link"})
+    public R<List<JiraIssueLinkVO>> links(@RequestParam("issueId") Long issueId) {
+        return R.ok(issueLinkService.selectLinksForIssue(issueId));
+    }
+
+    /**
+     * 创建 Issue 关联（类型 BLOCKS/DUPLICATES/RELATES；自关联/重复关联被拒绝）
+     */
+    @PreAuthorize("@permissionChecker.has('jira:issue:edit')")
+    @PostMapping("/link")
+    public R<Void> addLink(@RequestBody IssueLinkVO vo) {
+        issueLinkService.insertLink(vo.getFromIssueId(), vo.getToIssueId(), vo.getLinkType());
+        return R.ok("关联成功");
+    }
+
+    /**
+     * 删除 Issue 关联（逻辑删除）
+     */
+    @PreAuthorize("@permissionChecker.has('jira:issue:edit')")
+    @DeleteMapping("/link/{linkId}")
+    public R<Void> removeLink(@PathVariable("linkId") Long linkId) {
+        issueLinkService.deleteLink(linkId);
+        return R.ok("已解除关联");
+    }
+
+    /**
+     * Issue 间关联请求体
+     */
+    @Data
+    public static class IssueLinkVO {
+        private Long fromIssueId;
+        private Long toIssueId;
+        /** BLOCKS / DUPLICATES / RELATES */
+        private String linkType;
     }
 
     /**

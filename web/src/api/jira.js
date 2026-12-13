@@ -665,3 +665,127 @@ export function aiPolishNotes(versionId) {
 export function aiCommentSummary(issueId) {
   return http.post(`/jira/ai/comment-summary/${issueId}`)
 }
+
+/* ------------------- 维护入口（验收缺口 G1-G6 补齐） ------------------- */
+//   Epic   /jira/epic           GET 列表?projectId= / GET stat / POST / PUT / DELETE /jira/epic/{ids}
+//   标签   /jira/label           GET 列表?projectId= / POST / PUT / DELETE /jira/label/{ids}
+//   组件   /jira/component       GET 列表?projectId= / POST / PUT / DELETE /jira/component/{ids}
+//   类型   /jira/issue-type      GET 列表?projectId= / POST / PUT / DELETE /jira/issue-type/{ids}
+//   状态   /jira/status          GET 列表?projectId= / POST / PUT / DELETE /jira/status/{ids}
+//   关联   /jira/issue/link      GET list?issueId= / POST / DELETE /jira/issue/link/{linkId}
+
+// GET /jira/epic?projectId= -> [{epicId,projectId,name,color,status,done}]（含未挂 Issue 的）
+export function listEpics(projectId) {
+  return http.get('/jira/epic', { projectId })
+}
+
+// POST /jira/epic  body {projectId, name, color}
+export function addEpic(data) {
+  return http.post('/jira/epic', data)
+}
+
+// PUT /jira/epic  body {epicId, name?, color?, status?, done?}
+export function editEpic(data) {
+  return http.put('/jira/epic', data)
+}
+
+// DELETE /jira/epic/{ids}（引用其的 Issue 置空 Epic 后逻辑删除）
+export function delEpic(ids) {
+  return http.del(`/jira/epic/${ids}`)
+}
+
+// GET /jira/label?projectId= -> [{labelId,projectId,name,color}]
+export function listLabels(projectId) {
+  return http.get('/jira/label', { projectId })
+}
+
+// POST /jira/label  body {projectId, name, color}
+export function addLabel(data) {
+  return http.post('/jira/label', data)
+}
+
+// PUT /jira/label  body {labelId, name?, color?}
+export function editLabel(data) {
+  return http.put('/jira/label', data)
+}
+
+// DELETE /jira/label/{ids}（从所有 Issue 的标签中移除）
+export function delLabel(ids) {
+  return http.del(`/jira/label/${ids}`)
+}
+
+// GET /jira/component?projectId= -> [{componentId,projectId,name,description,defaultAssigneeId,defaultAssigneeName}]
+export function listComponents(projectId) {
+  return http.get('/jira/component', { projectId })
+}
+
+// POST /jira/component  body {projectId, name, description, defaultAssigneeId}
+export function addComponent(data) {
+  return http.post('/jira/component', data)
+}
+
+// PUT /jira/component  body {componentId, name?, description?, defaultAssigneeId?}
+export function editComponent(data) {
+  return http.put('/jira/component', data)
+}
+
+// DELETE /jira/component/{ids}（引用其的 Issue 置空组件归属）
+export function delComponent(ids) {
+  return http.del(`/jira/component/${ids}`)
+}
+
+// GET /jira/issue-type?projectId= -> [{typeId,projectId,name,icon,color,enableSubtask,enabled,sort}]（含已停用）
+export function listIssueTypes(projectId) {
+  return http.get('/jira/issue-type', { projectId })
+}
+
+// POST /jira/issue-type  body {projectId, name, icon?, color?, enableSubtask?}
+export function addIssueType(data) {
+  return http.post('/jira/issue-type', data)
+}
+
+// PUT /jira/issue-type  body {typeId, name?, icon?, color?, enableSubtask?, enabled?, sort?}
+export function editIssueType(data) {
+  return http.put('/jira/issue-type', data)
+}
+
+// DELETE /jira/issue-type/{ids}（被 Issue/字段绑定引用时后端拒绝）
+export function delIssueType(ids) {
+  return http.del(`/jira/issue-type/${ids}`)
+}
+
+// GET /jira/status?projectId= -> [{statusId,projectId,name,category,sort}]
+export function listStatuses(projectId) {
+  return http.get('/jira/status', { projectId })
+}
+
+// POST /jira/status  body {projectId, name, category: TODO|DOING|DONE, sort?}
+export function addStatus(data) {
+  return http.post('/jira/status', data)
+}
+
+// PUT /jira/status  body {statusId, name?, category?, sort?}
+export function editStatus(data) {
+  return http.put('/jira/status', data)
+}
+
+// DELETE /jira/status/{ids}（被 Issue/转迁规则/看板列引用时后端拒绝）
+export function delStatus(ids) {
+  return http.del(`/jira/status/${ids}`)
+}
+
+// GET /jira/issue/link/list?issueId= -> [{linkId,linkType,direction:OUT|IN,issueId,issueNo,title,typeName,statusName,statusCategory,assigneeName}]
+//   双向：A 阻塞 B 时，A 侧 direction=OUT，B 侧 direction=IN（被 A 阻塞）
+export function issueLinks(issueId) {
+  return http.get('/jira/issue/link/list', { issueId })
+}
+
+// POST /jira/issue/link  body {fromIssueId, toIssueId, linkType: BLOCKS|DUPLICATES|RELATES}
+export function addIssueLink(fromIssueId, toIssueId, linkType) {
+  return http.post('/jira/issue/link', { fromIssueId, toIssueId, linkType })
+}
+
+// DELETE /jira/issue/link/{linkId}
+export function delIssueLink(linkId) {
+  return http.del(`/jira/issue/link/${linkId}`)
+}

@@ -54,6 +54,40 @@
           </el-table>
 
           <el-divider style="margin: 16px 0" />
+          <h4 class="section-title">关联 Issue（{{ links.length }}）</h4>
+          <div v-if="canEditIssue" class="table-toolbar">
+            <el-button size="small" type="primary" @click="openLinkIssue">添加关联</el-button>
+            <span class="attach-limit">阻塞（BLOCKS）/ 重复（DUPLICATES）/ 关联（RELATES）；「阻塞」在双方详情都可见</span>
+          </div>
+          <el-table :data="links" border size="small">
+            <el-table-column label="关系" width="110" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" :type="linkTagType(row)">{{ linkRelation(row) }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="Issue" width="110" align="center">
+              <template #default="{ row }">
+                <el-link type="primary" @click="loadIssue(row.issueId)">{{ row.issueNo }}</el-link>
+              </template>
+            </el-table-column>
+            <el-table-column label="标题" prop="title" min-width="160" show-overflow-tooltip />
+            <el-table-column label="状态" width="100" align="center">
+              <template #default="{ row }">
+                <el-tag size="small" :type="categoryType(row.statusCategory)">{{ row.statusName }}</el-tag>
+              </template>
+            </el-table-column>
+            <el-table-column label="经办人" prop="assigneeName" width="100">
+              <template #default="{ row }">{{ row.assigneeName || '未指派' }}</template>
+            </el-table-column>
+            <el-table-column v-if="canEditIssue" label="操作" width="80" align="center">
+              <template #default="{ row }">
+                <el-link type="danger" :underline="false" @click="removeLink(row)">移除</el-link>
+              </template>
+            </el-table-column>
+          </el-table>
+          <div v-if="!links.length" class="empty-tip">暂无关联 Issue</div>
+
+          <el-divider style="margin: 16px 0" />
           <h4 class="section-title">工时（{{ issueWorklog.totalHours ?? 0 }} h · 登记 {{ (issueWorklog.logs || []).length }} 条）</h4>
           <div v-if="canWorklogEdit" class="table-toolbar">
             <el-button size="small" type="primary" @click="openWorklogAdd">登记工时</el-button>
@@ -255,6 +289,32 @@
       </template>
     </el-dialog>
 
+    <!-- 添加 Issue 间关联（阻塞/重复/关联；同项目，不允许自己） -->
+    <el-dialog v-model="issueLinkDialog.open" title="添加关联 Issue" width="520px" append-to-body destroy-on-close>
+      <el-alert type="info" :closable="false" show-icon style="margin-bottom: 12px"
+        title="有向关联：A 阻塞 B 时，B 的详情会显示「被 A 阻塞」；同一对 Issue 不能重复建立同类型关联。" />
+      <el-form label-width="90px">
+        <el-form-item label="关联类型">
+          <el-select v-model="issueLinkDialog.linkType" style="width: 100%">
+            <el-option label="阻塞（BLOCKS）" value="BLOCKS" />
+            <el-option label="重复（DUPLICATES）" value="DUPLICATES" />
+            <el-option label="关联（RELATES）" value="RELATES" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="目标 Issue">
+          <el-select v-model="issueLinkDialog.toIssueId" filterable remote :remote-method="searchLinkIssues"
+            :loading="issueLinkDialog.searching" placeholder="输入编号 / 标题 / 标签搜索同项目 Issue" style="width: 100%">
+            <el-option v-for="i in issueLinkDialog.candidates" :key="i.issueId"
+              :label="`${i.issueNo} · ${i.title}`" :value="i.issueId" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="issueLinkDialog.open = false">取 消</el-button>
+        <el-button type="primary" :loading="issueLinkDialog.submitting" :disabled="!issueLinkDialog.toIssueId" @click="submitLinkIssue">关 联</el-button>
+      </template>
+    </el-dialog>
+
     <!-- 评论 AI 摘要（超过 20 条；markdown-it html:false 渲染，禁执行脚本） -->
     <el-dialog v-model="commentSummaryOpen" title="评论 AI 摘要" width="640px" append-to-body destroy-on-close>
       <div v-if="commentSummaryLoading" v-loading="commentSummaryLoading" style="min-height: 120px" />
@@ -340,7 +400,8 @@ import {
   listComments, addComment, editComment, delComment,
   listAttachments, uploadAttachments, downloadAttachment, delAttachment,
   issueWatchers, watchIssue, unwatchIssue,
-  aiDuplicate, aiCommentSummary
+  aiDuplicate, aiCommentSummary,
+  issueLinks, addIssueLink, delIssueLink, quickSearchIssues
 } from '@/api/jira'
 import {
   projectMembers, issueWorklogs, addWorklog, editWorklog, delWorklog,
@@ -508,6 +569,7 @@ function loadIssue(issueId) {
       loadCollab(res.issueId)
       loadHistory(res.issueId)
       loadWorklogs(res.issueId)
+      loadLinks(res.issueId)
     })
     .finally(() => {
       loading.value = false
@@ -637,6 +699,79 @@ function handleUnlinkTask() {
     .then(() => {
       ElMessage.success('已解除关联')
       loadIssue(issue.value.issueId)
+    })
+    .catch(() => { /* 取消 */ })
+}
+
+/* ------------------------------ Issue 间关联（G1） ------------------------------ */
+
+/** 详情页关联区：发起（OUT）+ 被指向（IN），服务端已按数据权限过滤对端 */
+const links = ref([])
+const issueLinkDialog = reactive({
+  open: false, linkType: 'BLOCKS', toIssueId: undefined, candidates: [], searching: false, submitting: false
+})
+
+/** 关系文案：BLOCKS 方向敏感（阻塞 / 被阻塞）；DUPLICATES 对称（重复 / 被重复）；RELATES 关联 */
+function linkRelation(row) {
+  const out = row.direction === 'OUT'
+  if (row.linkType === 'BLOCKS') return out ? '阻塞' : '被阻塞'
+  if (row.linkType === 'DUPLICATES') return out ? '重复' : '被重复'
+  return '关联'
+}
+
+function linkTagType(row) {
+  if (row.linkType === 'BLOCKS') return 'danger'
+  if (row.linkType === 'DUPLICATES') return 'warning'
+  return 'info'
+}
+
+function loadLinks(issueId) {
+  if (!issueId) return
+  issueLinks(issueId)
+    .then((res) => { links.value = res || [] })
+    .catch(() => { links.value = [] })
+}
+
+function openLinkIssue() {
+  issueLinkDialog.linkType = 'BLOCKS'
+  issueLinkDialog.toIssueId = undefined
+  issueLinkDialog.candidates = []
+  issueLinkDialog.open = true
+}
+
+/** 远程搜索同项目 Issue（排除自己；编号精确 > 标题 > 标签） */
+function searchLinkIssues(keyword) {
+  const kw = (keyword || '').trim()
+  if (!kw) { issueLinkDialog.candidates = []; return }
+  issueLinkDialog.searching = true
+  quickSearchIssues({ keyword: kw, pageNum: 1, pageSize: 20 })
+    .then((res) => {
+      issueLinkDialog.candidates = (res?.rows || []).filter(
+        (i) => i.projectId === issue.value?.projectId && i.issueId !== issue.value?.issueId
+      )
+    })
+    .finally(() => { issueLinkDialog.searching = false })
+}
+
+function submitLinkIssue() {
+  issueLinkDialog.submitting = true
+  addIssueLink(issue.value.issueId, issueLinkDialog.toIssueId, issueLinkDialog.linkType)
+    .then(() => {
+      ElMessage.success('关联成功')
+      issueLinkDialog.open = false
+      loadLinks(issue.value.issueId)
+      loadHistory(issue.value.issueId)
+    })
+    .finally(() => { issueLinkDialog.submitting = false })
+}
+
+function removeLink(row) {
+  ElMessageBox.confirm(`确认移除与 ${row.issueNo} 的「${linkRelation(row)}」关联？`, '提示', { type: 'warning' })
+    .then(() => delIssueLink(row.linkId))
+    .then(() => {
+      ElMessage.success('已移除关联')
+      loadLinks(issue.value.issueId)
+      loadHistory(issue.value.issueId)
     })
     .catch(() => { /* 取消 */ })
 }

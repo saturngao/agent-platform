@@ -604,7 +604,23 @@ VALUES
   (80153, '字段删除', 8010, 4, 'F', 1, 0, 'jira:field:remove',    '', 'admin'),
   (80154, '流程规则编辑', 8010, 5, 'F', 1, 0, 'jira:workflow:edit',   '', 'admin'),
   (80155, '自动化编辑', 8010, 6, 'F', 1, 0, 'jira:automation:edit', '', 'admin'),
-  (80156, 'Webhook编辑', 8010, 7, 'F', 1, 0, 'jira:webhook:edit',    '', 'admin');
+  (80156, 'Webhook编辑', 8010, 7, 'F', 1, 0, 'jira:webhook:edit',    '', 'admin'),
+  -- 维护入口按钮（验收缺口 G1-G6 补齐；Issue 间关联复用 jira:issue:edit）
+  (80170, 'Epic新增',  8004, 1, 'F', 1, 0, 'jira:epic:add',       '', 'admin'),
+  (80171, 'Epic修改',  8004, 2, 'F', 1, 0, 'jira:epic:edit',      '', 'admin'),
+  (80172, 'Epic删除',  8004, 3, 'F', 1, 0, 'jira:epic:remove',    '', 'admin'),
+  (80173, '标签新增',  8010, 8, 'F', 1, 0, 'jira:label:add',      '', 'admin'),
+  (80174, '标签修改',  8010, 9, 'F', 1, 0, 'jira:label:edit',     '', 'admin'),
+  (80175, '标签删除',  8010, 10, 'F', 1, 0, 'jira:label:remove',  '', 'admin'),
+  (80176, '组件新增',  8010, 11, 'F', 1, 0, 'jira:component:add', '', 'admin'),
+  (80177, '组件修改',  8010, 12, 'F', 1, 0, 'jira:component:edit','', 'admin'),
+  (80178, '组件删除',  8010, 13, 'F', 1, 0, 'jira:component:remove', '', 'admin'),
+  (80179, '类型新增',  8010, 14, 'F', 1, 0, 'jira:type:add',      '', 'admin'),
+  (80180, '类型修改',  8010, 15, 'F', 1, 0, 'jira:type:edit',     '', 'admin'),
+  (80181, '类型删除',  8010, 16, 'F', 1, 0, 'jira:type:remove',   '', 'admin'),
+  (80182, '状态新增',  8010, 17, 'F', 1, 0, 'jira:status:add',    '', 'admin'),
+  (80183, '状态修改',  8010, 18, 'F', 1, 0, 'jira:status:edit',   '', 'admin'),
+  (80184, '状态删除',  8010, 19, 'F', 1, 0, 'jira:status:remove', '', 'admin');
 
 -- 授权：仅超级管理员（role_id=1）拥有 JIRA 全部菜单与按钮；
 -- 部门主管/普通员工由管理员在【系统管理→角色管理】中按需分配。

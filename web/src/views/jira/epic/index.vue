@@ -10,6 +10,7 @@
         <el-form-item>
           <el-button :icon="Refresh" @click="fetchStat">刷新</el-button>
           <el-button :icon="DataLine" :disabled="!projectId" @click="goBoard()">打开看板</el-button>
+          <el-button v-if="canAddEpic" type="primary" :icon="Plus" :disabled="!projectId" @click="openAdd">新建 Epic</el-button>
         </el-form-item>
       </el-form>
     </el-card>
@@ -45,24 +46,62 @@
         </div>
         <div class="epic-actions">
           <el-link type="primary" :underline="false" @click="goBoard(row)">在看板中查看 {{ row.epicId == null ? '无 Epic' : '该 Epic' }} 的 Issue</el-link>
+          <span v-if="row.epicId != null && (canEditEpic || canRemoveEpic)" class="epic-manage">
+            <el-link v-if="canEditEpic" type="primary" :underline="false" @click="openEdit(row)">编辑</el-link>
+            <el-link v-if="canRemoveEpic" type="danger" :underline="false" @click="handleDelete(row)">删除</el-link>
+          </span>
         </div>
       </el-card>
     </div>
+
+    <!-- 新建/编辑 Epic -->
+    <el-dialog v-model="epicOpen" :title="epicForm.epicId ? '编辑 Epic' : '新建 Epic'" width="460px" append-to-body destroy-on-close>
+      <el-form ref="epicRef" :model="epicForm" :rules="epicRules" label-width="90px">
+        <el-form-item label="名称" prop="name">
+          <el-input v-model="epicForm.name" maxlength="200" show-word-limit placeholder="如 支付域" />
+        </el-form-item>
+        <el-form-item label="颜色">
+          <el-color-picker v-model="epicForm.color" />
+        </el-form-item>
+        <el-form-item v-if="epicForm.epicId" label="状态">
+          <el-select v-model="epicForm.status" style="width: 100%">
+            <el-option label="进行中（OPEN）" value="OPEN" />
+            <el-option label="已关闭（CLOSED）" value="CLOSED" />
+          </el-select>
+        </el-form-item>
+      </el-form>
+      <template #footer>
+        <el-button @click="epicOpen = false">取 消</el-button>
+        <el-button type="primary" :loading="submitting" @click="submitEpic">确 定</el-button>
+      </template>
+    </el-dialog>
   </div>
 </template>
 
 <script setup>
 import { ref, computed, onMounted } from 'vue'
-import { Refresh, DataLine } from '@element-plus/icons-vue'
+import { ElMessage, ElMessageBox } from 'element-plus'
+import { Refresh, DataLine, Plus } from '@element-plus/icons-vue'
 import { useRoute } from 'vue-router'
 import router from '@/router'
-import { allProjects, epicStat } from '@/api/jira'
+import { allProjects, epicStat, addEpic, editEpic, delEpic } from '@/api/jira'
+import { useUserStore } from '@/stores/modules/user'
 
 const route = useRoute()
+const userStore = useUserStore()
 const loading = ref(false)
+const submitting = ref(false)
 const projects = ref([])
 const rows = ref([])
 const projectId = ref(route.query.projectId ? Number(route.query.projectId) : undefined)
+
+/** 按钮权限：超管角色或拥有指定权限字符 */
+function hasPerm(perms) {
+  return userStore.permissions?.includes(perms) || userStore.roles?.includes('admin')
+}
+const canAddEpic = computed(() => hasPerm('jira:epic:add'))
+const canEditEpic = computed(() => hasPerm('jira:epic:edit'))
+const canRemoveEpic = computed(() => hasPerm('jira:epic:remove'))
 
 const projectKey = computed(() => {
   const p = projects.value.find((x) => x.projectId === projectId.value)
@@ -95,6 +134,60 @@ function goBoard(row) {
     query.epicId = row.epicId
   }
   router.push({ path: '/jira/board', query })
+}
+
+/* ------------------------------ Epic 维护（G4） ------------------------------ */
+
+const epicOpen = ref(false)
+const epicRef = ref()
+const defaultEpicForm = () => ({ epicId: undefined, name: '', color: '#409eff', status: 'OPEN' })
+const epicForm = ref(defaultEpicForm())
+const epicRules = { name: [{ required: true, message: 'Epic 名称不能为空', trigger: 'blur' }] }
+
+function openAdd() {
+  epicForm.value = { ...defaultEpicForm() }
+  epicOpen.value = true
+}
+
+function openEdit(row) {
+  epicForm.value = {
+    epicId: row.epicId,
+    name: row.name,
+    color: row.color || '#409eff',
+    status: 'OPEN'
+  }
+  epicOpen.value = true
+}
+
+function submitEpic() {
+  epicRef.value.validate((valid) => {
+    if (!valid) return
+    submitting.value = true
+    const f = epicForm.value
+    const api = f.epicId
+      ? editEpic({ epicId: f.epicId, name: f.name, color: f.color, status: f.status })
+      : addEpic({ projectId: projectId.value, name: f.name, color: f.color })
+    api
+      .then(() => {
+        ElMessage.success(f.epicId ? '已保存' : '新增成功')
+        epicOpen.value = false
+        fetchStat()
+      })
+      .finally(() => { submitting.value = false })
+  })
+}
+
+function handleDelete(row) {
+  ElMessageBox.confirm(
+    `确认删除 Epic「${row.name}」？挂在其下的 Issue 将移出该分组（Issue 本身不受影响）。`,
+    '警告',
+    { type: 'warning' }
+  ).then(() => {
+    delEpic(row.epicId).then(() => {
+      ElMessage.success('删除成功')
+      fetchStat()
+    })
+  })
 }
 
 onMounted(() => {
@@ -160,5 +253,12 @@ onMounted(() => {
 }
 .epic-actions {
   font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.epic-manage {
+  display: inline-flex;
+  gap: 10px;
 }
 </style>
