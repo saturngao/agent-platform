@@ -82,8 +82,13 @@ public class CsvParser implements DocumentParser {
         return true;
     }
 
+    /** 简易 RFC4180 解析：支持引号包裹、转义双引号、内嵌换行（供其他模块只读复用，如 JIRA 导入） */
+    public static List<String[]> parseRows(InputStream in, char sep) throws Exception {
+        return readCsv(in, sep);
+    }
+
     /** 简易 RFC4180 解析：支持引号包裹、转义双引号、内嵌换行 */
-    private List<String[]> readCsv(InputStream in, char sep) throws Exception {
+    private static List<String[]> readCsv(InputStream in, char sep) throws Exception {
         List<String[]> rows = new ArrayList<>();
         try (BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8))) {
             StringBuilder cell = new StringBuilder();

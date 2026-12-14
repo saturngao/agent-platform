@@ -14,6 +14,14 @@
     </div>
 
     <div class="navbar__right">
+      <el-tooltip content="JIRA 通知" placement="bottom" effect="light">
+        <div class="hamburger navbar__notify" @click="goJiraNotify">
+          <el-badge :value="jiraUnread" :hidden="!jiraUnread" :max="99">
+            <el-icon><Bell /></el-icon>
+          </el-badge>
+        </div>
+      </el-tooltip>
+
       <el-tooltip content="全屏" placement="bottom" effect="light">
         <div class="hamburger" @click="toggleFullscreen">
           <el-icon><FullScreen /></el-icon>
@@ -86,7 +94,7 @@
 </template>
 
 <script setup>
-import { computed, reactive, ref } from 'vue'
+import { computed, onMounted, onUnmounted, reactive, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { useAppStore } from '@/stores/modules/app'
@@ -95,6 +103,7 @@ import { usePermissionStore } from '@/stores/modules/permission'
 import { resetRouter } from '@/router'
 import { resetDynamicFlag } from '@/permission'
 import { updatePwd } from '@/api/system'
+import { notificationUnreadCount } from '@/api/jira'
 
 const route = useRoute()
 const router = useRouter()
@@ -105,6 +114,34 @@ const permissionStore = usePermissionStore()
 const sidebar = computed(() => appStore.sidebar)
 const avatarUrl = computed(() => userStore.avatar || '')
 const profileVisible = ref(false)
+
+/* --------------------- JIRA 未读通知徽标（60s 轮询） --------------------- */
+const jiraUnread = ref(0)
+let jiraNotifyTimer = null
+
+function refreshJiraUnread() {
+  notificationUnreadCount()
+    .then((count) => {
+      jiraUnread.value = Number(count) || 0
+    })
+    .catch(() => { /* 静默：接口不可用不打扰用户 */ })
+}
+
+function goJiraNotify() {
+  router.push('/jira/notify')
+}
+
+onMounted(() => {
+  refreshJiraUnread()
+  jiraNotifyTimer = setInterval(refreshJiraUnread, 60000)
+})
+
+onUnmounted(() => {
+  if (jiraNotifyTimer) {
+    clearInterval(jiraNotifyTimer)
+    jiraNotifyTimer = null
+  }
+})
 
 const breadcrumbs = computed(() => route.matched.filter((item) => item.meta && item.meta.title))
 

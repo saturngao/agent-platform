@@ -54,6 +54,19 @@ export const constantRoutes = [
         meta: { title: '智能体对话', activeMenu: '/agent/list', noCache: true }
       }
     ]
+  },
+  {
+    path: '/jira/issue/detail',
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: ':issueId',
+        name: 'JiraIssueDetail',
+        component: () => import('@/views/jira/issue/detail/index.vue'),
+        meta: { title: 'Issue 详情', activeMenu: '/jira/issue', noCache: true }
+      }
+    ]
   }
 ]
 
