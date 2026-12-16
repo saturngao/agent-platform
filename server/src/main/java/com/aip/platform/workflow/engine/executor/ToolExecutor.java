@@ -43,6 +43,7 @@ public class ToolExecutor implements NodeExecutor {
 
         ToolHandle tool = toolRegistry.resolve(toolId);
 
+        // 参数渲染：Map 值逐项渲染（纯占位符保留原始类型）
         Map<String, Object> params = new java.util.LinkedHashMap<>();
         Object rawParams = data.get("params");
         if (rawParams instanceof Map<?, ?> map) {
@@ -57,8 +58,10 @@ public class ToolExecutor implements NodeExecutor {
             }
         }
 
+        // Schema 校验（必填缺失 / 类型不符 -> 指出字段）
         JsonSchemaValidator.validate(node, tool.name(), tool.jsonSchema(), params, objectMapper);
 
+        // 执行
         String argsJson = writeJson(params);
         long start = System.currentTimeMillis();
         String result = tool.execute(argsJson);
@@ -67,9 +70,10 @@ public class ToolExecutor implements NodeExecutor {
                 System.currentTimeMillis() - start);
     }
 
+    /** 纯占位符取原始值，否则按模板渲染字符串 */
     private Object resolvePlain(WorkflowContext context, String text) {
         String trimmed = text.trim();
-        if (trimmed.startsWith("{{{") && trimmed.endsWith("}})")) {
+        if (trimmed.startsWith("{{" ) && trimmed.endsWith("}}")) {
             return context.getVariable(trimmed.substring(2, trimmed.length() - 2).trim());
         }
         return context.render(text);
