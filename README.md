@@ -33,21 +33,41 @@
 - 一键设为默认模型；**连通性测试**真实发一条请求并展示返回内容与耗时
 - 调用日志：按业务类型（工作流/智能体/总结/测试）记录耗时、token、成功失败
 
-### 3. 工作流编排
-- Vue Flow 可视化画布：8 种节点 **开始 / 大模型 / 条件分支 / HTTP / 数据变换 / 知识注入 / 智能体 / 结束**
-- 自研 Java DAG 执行引擎：拓扑遍历、变量上下文 `{{变量}}` 渲染、环路保护、节点级运行日志
+### 3. 工作流编排（低代码平台核心）
+- Vue Flow 可视化画布 v2：小地图、框选多选、对齐吸附、节点搜索、命令栈撤销重做、变量选择器（`sys.*` / `conv.*` / 上游节点输出）、条件分支可视化编辑器
+- **13 种节点**：开始 / 大模型 / 条件分支 / HTTP / 数据变换 / 知识库 / 智能体 / 循环 / 子流程 / 工具 / 变量 / **人工介入（提问）** / Python 脚本 / 结束
+- 自研 Java DAG 执行引擎：**并行分支与汇合等待**、变量上下文 `{{变量}}` 渲染、节点级错误策略（失败/跳过/兜底值）、超时与重试、单节点调试与从指定节点运行、SSE 实时执行可视化（节点状态着色与迭代进度）
 - 条件分支极简求值器（支持 `== null`、`== 'x'`、数字比较、`&&`、`||`），异常一律按不匹配处理
-- 运行实例 + 节点时间线（入参/出参/耗时/错误）
+- **版本快照**：发布冻结 graph/input_schema，运行走快照（草稿修改不影响线上），可回滚
+- **人工介入**：question 节点暂停流程落 `wf_question`，页面或对话回复后续跑
+- **沙箱脚本节点**：Python 沙箱执行（隔离启动 + audit hook 拦截子进程/网络，域名白名单可放行）
+- 运行实例 + 节点时间线（入参/出参/耗时/错误/迭代/重试/错误策略）
 
-### 4. 智能体（Agent）
+### 4. 工具中心（Tool Hub）
+- 三类工具：**工作流注册为工具**（发布后一键注册，Schema 从入参声明生成）、内置工具（知识库检索）、HTTP 插件工具、技能脚本工具
+- 智能体绑定工具 → 原生 function calling 循环（模型不支持时自动降级为提示词协议）
+- 工具调用日志：名称、入参、结果、耗时，对话页折叠卡片展示
+
+### 5. 智能体（Agent）
+- 两种模式：`chat`（工具调用循环 + 知识检索注入 + 会话变量）、`workflow`（整流程编排执行）
 - 定义：系统提示词、开场白、绑定模型（可覆盖温度与最大输出）、工具集、发布/停用
-- 多轮对话：会话管理、历史消息落库、Markdown 渲染 + 代码高亮、SSE 流式输出
+- 多轮对话：会话管理、历史消息落库、Markdown 渲染 + 代码高亮、SSE 流式输出、工具调用卡片、人工介入问题气泡与续跑
 
-### 5. 工作日志
+### 6. API 发布（开放接口）
+- 为已发布工作流/智能体生成 `pat_` API 密钥（只展示一次，库中仅存 SHA-256 哈希）
+- 开放接口 `Authorization: Bearer pat_xxx`：哈希反查认证、过期/吊销返回 401、单密钥令牌桶限流（429）
+- 调用日志：密钥、目标、状态、耗时、错误，可按密钥查看
+
+### 7. 应用广场（App Store）
+- 已发布且上架的工作流/智能体对全员可见（分类筛选 + 关键词搜索）
+- 收藏 / 取消收藏；从广场进入详情运行；使用次数与最近使用统计
+- 审核流：上架审计通过/驳回（驳回回草稿并留原因）；下架后广场不可见但 API 通道仍可调用
+
+### 8. 工作日志
 - 任务看板：状态流转（待开始/进行中/待验收/已完成/已取消）、优先级、进度、负责人、截止日期临期标红
 - 工作日志：按日期/任务/人员记录，含工时、进度快照、成果、阻塞、下一步计划；最近 7 天日志量柱状图
 
-### 6. AI 总结 + 邮件推送（核心亮点）
+### 9. AI 总结 + 邮件推送（核心亮点）
 - 按 **本人 / 本部门 / 自选成员** + **时间范围** 聚合工作日志
 - 自动拼装结构化原文（含任务进展），调用大模型生成五段式 Markdown 报告：
   **本期概览 / 关键进展 / 风险与阻塞 / 下期计划 / 给管理者的建议**
@@ -64,9 +84,10 @@
 mysql -u root -p < sql/schema.sql              # 建库建表 + 演示数据
 mysql -u root -p < sql/init-permissions.sql    # 按钮级权限与角色授权
 mysql -u root -p < sql/jira-module.sql         # JIRA 模块表 + 菜单/按钮权限（幂等，可重复执行）
+mysql -u root -p < sql/lowcode-upgrade.sql      # 低代码升级表（快照/工具/密钥/收藏/人工介入）+ 菜单权限（幂等）
 ```
 > 默认连接 `root/root`（ops-agent 同款）。如需修改，编辑 `server/src/main/resources/application.yml`。
-> ⚠ `init-permissions.sql` 重跑会删除 `menu_id >= 1000` 的按钮授权（含 JIRA 的按钮与菜单），重跑后需再执行一次 `sql/jira-module.sql` 恢复 JIRA 权限。
+> ⚠ `init-permissions.sql` 重跑会删除 `menu_id >= 1000` 的按钮授权（含 JIRA 与低代码升级的按钮与菜单），重跑后需再执行一次 `sql/jira-module.sql` 与 `sql/lowcode-upgrade.sql` 恢复。
 
 ### 2. 启动后端
 ```bash
@@ -97,10 +118,15 @@ npm run dev        # http://localhost:5173，已配置 /api 代理到 8088
    选择供应商（如 Agicto / DeepSeek），填 endpoint 与 apiKey，保存后点「测试」验证连通性，并「设为默认」。
    > 没有可用模型时，工作流 LLM 节点、智能体对话、AI 总结都会提示"尚未配置可用的大模型"。
 2. **工作流 → 流程列表 → 新建流程**
-   进入画布拖入节点并连线，LLM 节点选择模型、填写提示词（支持 `{{变量}}`），保存 → 发布 → 运行。
-3. **智能体 → 新建智能体**，绑定模型后点「对话」体验多轮会话。
-4. **工作管理 → 工作日志** 先记录几条日志，再到 **AI 总结** 选择时间范围生成周报。
-5. 如需邮件推送：到 **系统管理 → 参数配置** 设置 `sys.mail.host/port/username/password`。
+   进入画布拖入节点并连线，LLM 节点选择模型、填写提示词（支持 `{{变量}}`，用变量选择器插入），
+   保存 → 发布（生成版本快照）→ 试运行（画布上实时看每个节点的状态与输出）。
+3. **发布后的工作流注册为工具**：**工具中心 → 工具注册** 选择已发布工作流，入参 Schema 自动生成；
+   或 **API 发布** 直接生成 `pat_` 密钥用 `curl -H "Authorization: Bearer pat_xxx"` 调用开放接口。
+4. **智能体 → 新建智能体**（chat 模式）：绑定模型与工具，点「对话」体验工具调用循环；
+   workflow 模式：关联已发布工作流 + 会话变量，对话直接驱动流程（含人工介入提问-回复续跑）。
+5. **应用广场**：发布并上架的应用全员可见，可收藏、从广场运行；管理端可审计上架申请。
+6. **工作管理 → 工作日志** 先记录几条日志，再到 **AI 总结** 选择时间范围生成周报。
+7. 如需邮件推送：到 **系统管理 → 参数配置** 设置 `sys.mail.host/port/username/password`。
 
 ---
 
@@ -109,24 +135,28 @@ npm run dev        # http://localhost:5173，已配置 /api 代理到 8088
 ```
 agent-platform/
 ├── sql/
-│   ├── schema.sql              27 张表 + 演示数据（任务/日志/示例工作流/示例智能体）
-│   └── init-permissions.sql    58 个按钮权限 + 三套角色授权
+│   ├── schema.sql              基础表 + 演示数据（任务/日志/示例工作流/示例智能体）
+│   ├── init-permissions.sql    58 个按钮权限 + 三套角色授权
+│   ├── jira-module.sql          JIRA 模块表与权限（幂等）
+│   └── lowcode-upgrade.sql      低代码升级表（快照/工具/密钥/收藏/人工介入）+ 菜单权限（幂等）
 ├── server/                     Spring Boot 后端
 │   └── src/main/java/com/aip/platform/
 │       ├── common/             统一响应 R / 分页 / 异常 / SecurityUtils
 │       ├── config/             Security / MyBatis-Plus / Web / 异步线程池
-│       ├── security/           JWT 签发与解析、登录主体 LoginUser
+│       ├── security/           JWT 签发与解析、登录主体 LoginUser / 开放接口 API Key 过滤器
 │       ├── system/             RBAC：用户 角色 菜单 部门 岗位 字典 参数
-│       ├── llm/                模型配置 + 统一客户端 LlmClient（同步/流式/日志）
-│       ├── workflow/           工作流定义 + DAG 引擎 + 8 类节点执行器
-│       ├── agent/              智能体定义 + 会话 + 消息
+│       ├── llm/                模型配置 + 统一客户端 LlmClient（同步/流式/工具调用/日志）
+│       ├── workflow/           工作流定义 + DAG 引擎（13 类节点）+ 版本快照 + 人工介入
+│       ├── agent/              智能体（chat / workflow 双模式）+ 会话 + 消息 + 运行时循环
+│       ├── tools/               工具中心：注册表 + 工作流/内置/HTTP/脚本四类 Provider
+│       ├── publish/            API 发布：密钥/调用日志 + 应用广场（上架/收藏/统计）
 │       └── work/               任务 / 日志 / AI总结 / 邮件服务
 └── web/                        Vue3 前端
     └── src/
-        ├── api/                接口层（auth / system / llm / workflow / agent / work）
+        ├── api/                接口层（auth / system / llm / workflow / agent / tools / publish / work）
         ├── layout/             后台布局（侧边栏、顶栏、主区）
         ├── router/             静态路由 + 后端动态路由注入
-        └── views/              system / llm / workflow / agent / work 各业务页面
+        └── views/              system / llm / workflow(含 designer-v2) / agent / tools / publish / work
 ```
 
 ---
@@ -138,17 +168,17 @@ agent-platform/
 - 鉴权：请求头 `Authorization: Bearer <token>`
 - 写操作用 `@PreAuthorize("@permissionChecker.has('xxx')")`，超管自动放行
 
-主要前缀：`/api/auth/**`、`/api/system/**`、`/api/llm/**`、`/api/workflow/**`、`/api/agent/**`、`/api/work/**`
+主要前缀：`/api/auth/**`、`/api/system/**`、`/api/llm/**`、`/api/workflow/**`、`/api/agent/**`、`/api/tools/**`、`/api/store/**`、`/api/publish/**`、`/api/open/v1/**`（API 密钥认证）、`/api/work/**`
 
 ---
 
 ## 七、已知边界（MVP 范围）
 
-- `CodeExecutor` 只支持模板渲染 / 取值路径 / 数组拼接三种受控变换，**不执行任意脚本**（安全考虑，后续可接入 GraalVM）
-- `KnowledgeExecutor` 为静态知识片段注入，尚未接入向量检索
-- `AgentExecutor` 在 MVP 阶段复用 LLM 节点逻辑
+- **Python 沙箱是「防误用不防恶意」**：基于 CPython audit hook（`python -I` 引导脚本），`ctypes` 直接系统调用可绕过；生产高安全场景应改用容器沙箱（gVisor/Firecracker）运行脚本节点
+- **开放接口限流为单机内存令牌桶**：多实例部署时各实例独立计数，需要全局限流请自行替换为 Redis 实现
+- `CodeExecutor` 仍只支持模板渲染 / 取值路径 / 数组拼接三种受控变换（任意脚本请使用沙箱 script 节点）
 - 模型 apiKey 以明文存储，生产环境请改为加密或接入 KMS
-- 工作流执行走同步调用，长流程建议接入消息队列（引擎已预留 `runAsync`）
+- 工作流持久化编排尚未接入消息队列：`run-async` 异步句柄 + SSE 事件流已就绪，跨服务恢复与重放需自行扩展
 
 ---
 
