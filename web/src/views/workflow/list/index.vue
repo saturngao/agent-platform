@@ -34,12 +34,21 @@
           </template>
         </el-table-column>
         <el-table-column label="描述" prop="description" min-width="200" show-overflow-tooltip />
+        <el-table-column label="上架" width="80" align="center">
+          <template #default="{ row }">
+            <el-switch v-if="row.published === 1" size="small"
+              :model-value="row.storeListed !== 0" @change="v => toggleListed(row, v)" />
+            <span v-else style="color: #c0c4cc">—</span>
+          </template>
+        </el-table-column>
         <el-table-column label="创建时间" prop="createTime" width="170" />
         <el-table-column label="操作" width="280" fixed="right" align="center">
           <template #default="{ row }">
             <el-button link type="primary" :icon="EditPen" @click="handleDesign(row)">设计</el-button>
             <el-button link type="warning" :icon="VideoPlay" @click="openRun(row)">运行</el-button>
-            <el-button link type="success" :icon="Promotion" @click="handlePublish(row)">发布</el-button>
+            <el-button link type="success" :icon="Promotion" @click="handlePublish(row)">
+              {{ row.auditStatus === 'PENDING' ? '审核中' : '发布' }}
+            </el-button>
             <el-button link type="danger" :icon="Delete" @click="handleDelete(row)">删除</el-button>
           </template>
         </el-table-column>
@@ -88,6 +97,7 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, Delete, EditPen, VideoPlay, Promotion } from '@element-plus/icons-vue'
 import { listDefs, delDef, publishDef, runDef } from '@/api/workflow'
+import { setWorkflowListed } from '@/api/publish'
 
 const router = useRouter()
 const loading = ref(false)
@@ -141,8 +151,15 @@ function handleDesign(row) {
 
 function handlePublish(row) {
   publishDef({ defId: row.defId }).then(() => {
-    ElMessage.success('发布成功')
+    ElMessage.success(row.auditStatus === 'PENDING' ? '已提交审核' : '发布成功')
     fetchList()
+  })
+}
+
+function toggleListed(row, on) {
+  setWorkflowListed(row.defId, on).then(() => {
+    row.storeListed = on ? 1 : 0
+    ElMessage.success(on ? '已上架应用广场' : '已从广场下架（API 调用不受影响）')
   })
 }
 
