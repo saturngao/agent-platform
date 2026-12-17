@@ -46,12 +46,22 @@ public interface IAgentService {
     int changeStatus(Long agentId, Integer status);
 
     /**
-     * 发布智能体
+     * 发布智能体（versioning spec）：事务内生成 agent_definition_version 快照
+     * （config_json 含模型/提示词/工具/知识库/技能/模式/工作流）+ published_version 指向新版本
+     *
+     * @param agentId   智能体ID
+     * @param changeLog 变更说明（可空）
+     * @return 新版本号
      */
-    int publish(Long agentId);
+    int publish(Long agentId, String changeLog);
 
     /**
-     * 同步对话：落库用户消息 -&gt; 组装上下文 -&gt; 调用大模型 -&gt; 落库回复
+     * 下线智能体：清空 published_version（保留快照），调用被拒
+     */
+    int unpublish(Long agentId);
+
+    /**
+     * 同步对话：落库用户消息 -> 组装上下文 -> 调用大模型 -> 落库回复
      */
     AgentReplyDTO chat(Long agentId, Long conversationId, String content);
 
