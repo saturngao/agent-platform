@@ -32,4 +32,7 @@ public class AgentReplyDTO implements Serializable {
 
     /** 是否调用成功 */
     private Boolean success;
+
+    /** 失败原因（success=false 时） */
+    private String errorMsg;
 }
