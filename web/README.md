@@ -13,6 +13,7 @@ Vue 3.4 + Vite 5 + Element Plus 2.7 的管理后台前端脚手架，包含登�
 | element-plus | 2.7.x | UI 组件库（浅色主题、中文语言包） |
 | axios | 1.x | 请求封装（baseURL `/api`） |
 | @vue-flow/core | 1.x | 工作流画布（含 background / controls） |
+| @vue-flow/minimap | 1.5.x | 画布小地图（视口同步、拖拽平移缩放） |
 | echarts | 5.x | 首页看板图表 |
 | dayjs | 1.x | 时间格式化 |
 | markdown-it / highlight.js | - | 富文本 / 代码高亮（智能体会话等场景预留） |
@@ -38,7 +39,7 @@ dev server 已配置代理：`/api/*` → `http://localhost:8088/*`（见 `vite.
 
 ```
 src/
-├── api/          # 接口层：auth/system 已实现，llm/workflow/agent/work 为预留模块
+├── api/          # 接口层：auth/system/llm/workflow/agent/tools/publish 等模块
 ├── layout/       # 经典后台布局（Sidebar + Navbar + AppMain）
 ├── router/       # 静态路由（/login、/404、/ -> Layout）
 ├── stores/       # pinia：user / app / permission
@@ -48,6 +49,30 @@ src/
 ├── permission.js # 路由守卫（token 校验 + 动态路由注入）
 └── settings.js   # 站点标题、侧栏主题等配置
 ```
+
+## 工作流设计器（designer-v2）
+
+入口 `/workflow/designer/:defId?`（旧 `/workflow/designer-v2` 自动重定向），位于 `src/views/workflow/designer-v2/`：
+
+```
+designer-v2/
+├── index.vue                  # 壳：流程元信息表单 + 保存/发布/运行 + 会话变量面板
+├── store/designer.js           # Pinia：nodes/edges/selection/clipboard/子图编辑栈/执行状态
+├── nodes/                      # 节点注册表 + 13 种节点（Node.vue 画布渲染 + Panel.vue 属性面板）
+│   └── shared/NodeShell.vue    # 节点统一外壳（选中/运行状态/搜索命中/汇合等待标注）
+├── components/
+│   ├── Canvas.vue              # 画布：MiniMap/多选框选/对齐吸附/节点搜索/双击进入循环体
+│   ├── PropertyPanel.vue       # 属性面板 + 高级区块（错误策略/超时/重试）
+│   ├── VariablePicker.vue      # 变量树选择器（上游输出 + sys.* + conv.*，插入光标处）
+│   ├── ConditionEditor.vue     # 条件可视化编辑（生成 SimpleConditionEvaluator 兼容表达式）
+│   ├── ParamsEditor.vue        # 键值参数表
+│   └── RunPanel.vue            # 运行调试（试运行/单节点调试/从节点开始/实时 SSE 可视化/节点输入输出）
+└── composables/
+    ├── useHistory.js           # 命令栈（撤销/重做上限 100 步）+ 快捷键
+    └── varTree.js              # 变量树构建 + 光标插入
+```
+
+画布快捷键：Ctrl+Z/Y 撤销重做、Ctrl+C/V 复制粘贴、Ctrl+A 全选、Delete 批量删除、Shift 拖拽框选、双击循环节点进入子图（面包屑回退）。保存的 `graph_json` 与旧设计器格式兼容。
 
 ### 组件映射规则（重要）
 
