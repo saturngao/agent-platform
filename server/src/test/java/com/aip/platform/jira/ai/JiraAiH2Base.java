@@ -325,9 +325,10 @@ public abstract class JiraAiH2Base {
                 this.bizId = bizId;
             }
 
-            /** 用户提示词（最后一条消息） */
+            /** 用户提示词（最后一条消息；content 兼容多模态数组形态，非字符串时取 toString） */
             String userPrompt() {
-                return messages.get(messages.size() - 1).getContent();
+                Object content = messages.get(messages.size() - 1).getContent();
+                return content == null ? null : String.valueOf(content);
             }
         }
 
