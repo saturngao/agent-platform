@@ -9,6 +9,8 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 import lombok.EqualsAndHashCode;
 
+import java.time.LocalDateTime;
+
 /**
  * 工作流定义
  *
@@ -59,6 +61,24 @@ public class WfDefinition extends BaseEntity {
     /** 是否曾发布 */
     private Integer published;
 
+    /** 当前线上版本号（指向 wf_definition_version，空=从未发布） */
+    private Integer publishedVersion;
+
+    /** 是否上架应用广场 1是 0否 */
+    private Integer storeListed;
+
+    /** 审核状态 PENDING/APPROVED/REJECTED（审核开关关闭时为空） */
+    private String auditStatus;
+
+    /** 广场使用次数 */
+    private Integer useCount;
+
+    /** 最近使用时间 */
+    private LocalDateTime lastUsedTime;
+
+    /** 审核驳回原因（audit_status=REJECTED 时有值） */
+    private String auditRejectReason;
+
     /** 归属部门 */
     private Long deptId;
 
@@ -95,4 +115,8 @@ public class WfDefinition extends BaseEntity {
     /** 挂载的技能名称，列表展示用 */
     @TableField(exist = false)
     private String skillNames;
+
+    /** 发布时的变更说明（非表字段，写入快照 change_log） */
+    @TableField(exist = false)
+    private String changeLog;
 }
