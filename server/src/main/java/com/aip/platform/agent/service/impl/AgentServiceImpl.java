@@ -9,15 +9,18 @@ import com.aip.platform.agent.entity.AgentMessage;
 import com.aip.platform.agent.mapper.AgentConversationMapper;
 import com.aip.platform.agent.mapper.AgentDefinitionMapper;
 import com.aip.platform.agent.mapper.AgentMessageMapper;
+import com.aip.platform.agent.runtime.AgentSnapshot;
+import com.aip.platform.agent.runtime.AgentStreamEvents;
+import com.aip.platform.agent.runtime.ChatModeRunner;
+import com.aip.platform.agent.runtime.ConversationState;
+import com.aip.platform.agent.runtime.StreamEventListener;
+import com.aip.platform.agent.runtime.WorkflowModeRunner;
 import com.aip.platform.agent.service.IAgentService;
 import com.aip.platform.common.BusinessException;
-import com.aip.platform.common.Constants;
 import com.aip.platform.common.PageQuery;
 import com.aip.platform.common.PageResult;
 import com.aip.platform.common.SecurityUtils;
 import com.aip.platform.llm.client.LlmClient;
-import com.aip.platform.llm.client.LlmMessage;
-import com.aip.platform.llm.client.LlmResponse;
 import com.aip.platform.llm.entity.LlmModel;
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
@@ -33,74 +36,58 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
-import reactor.core.publisher.SignalType;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
-import java.util.concurrent.atomic.AtomicReference;
-import java.util.regex.Matcher;
-import java.util.regex.Pattern;
+import java.util.Map;
 import java.util.stream.Collectors;
-
-import com.aip.platform.skill.entity.SkillScript;
-import com.aip.platform.skill.script.ScriptResult;
-import com.aip.platform.skill.service.ISkillScriptService;
 
 /**
  * 智能体模块服务实现
  *
  * <p>说明：chat / chatStream 刻意不加 @Transactional —— 调用大模型失败时也要保证
  * 用户消息与失败记录已经落库（刷新页面可见），因此这两条链路的每一次写库都是独立提交。</p>
+ *
+ * <p>D6 瘦身（7.6）：消息组装、工具循环、知识/技能注入、消息持久化全部下沉到
+ * {@link ChatModeRunner} / {@link WorkflowModeRunner}，本类只保留 CRUD 与编排入口。</p>
  */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class AgentServiceImpl implements IAgentService {
 
-    /** 上下文窗口保护：最多携带的历史消息条数（偶数） */
-    private static final int HISTORY_LIMIT = 20;
-
-    /** 智能体未配置系统提示词时的兜底提示词 */
-    private static final String DEFAULT_SYSTEM_PROMPT = "你是一个乐于助人的 AI 助手";
-
     /** 自动建会话时标题的最大长度 */
     private static final int TITLE_MAX_LEN = 20;
-
-    /** error_msg 落库最大长度 */
-    private static final int ERROR_MSG_MAX_LEN = 1000;
-
-    /** 模型输出的脚本调用块：```tool {json} ``` */
-    private static final Pattern TOOL_BLOCK =
-            Pattern.compile("```tool\\s*\\r?\\n(.*?)```", Pattern.DOTALL);
-
-    /** 流式输出时把最终答案切成的片段长度 */
-    private static final int STREAM_CHUNK_SIZE = 24;
-
-    /** 知识库注入到提示词的最大字符数，防止挤占对话上下文 */
-    private static final int KNOWLEDGE_MAX_CHARS = 6000;
-
-    /** 脚本服务：对话中按模型指令执行 Python 脚本 */
-    private final ISkillScriptService scriptService;
-
-    /** 对话中允许的最大脚本调用轮数，防止模型反复调用 */
-    @Value("${platform.skill.python.max-tool-rounds:3}")
-    private int maxToolRounds;
 
     private final AgentDefinitionMapper agentMapper;
     private final AgentConversationMapper conversationMapper;
     private final AgentMessageMapper messageMapper;
     private final LlmClient llmClient;
     private final ObjectMapper objectMapper;
-    /** 技能服务：用于把挂载的技能内容注入系统提示词 */
+    /** 技能服务：用于把挂载的技能内容注入系统提示词（快照/绑定回显） */
     private final com.aip.platform.skill.service.ISkillService skillService;
 
-    /** 知识检索服务：对话时按提问召回知识库片段 */
-    private final com.aip.platform.knowledge.service.IKnowledgeSearchService knowledgeSearch;
+    /** chat 模式 Runner（7.4） */
+    private final ChatModeRunner chatModeRunner;
+
+    /** 发布审核开关（app-store spec 10.4：开启后 publish 变为提交审核） */
+    @Value("${platform.publish.audit-enabled:false}")
+    private boolean auditEnabled;
+
+    /** workflow 模式 Runner（7.5） */
+    private final WorkflowModeRunner workflowModeRunner;
 
     /** 知识库服务：回显智能体绑定的知识库名称 */
     private final com.aip.platform.knowledge.service.IKnowledgeBaseService knowledgeBaseService;
+
+    /** 智能体版本快照 Mapper */
+    private final com.aip.platform.agent.mapper.AgentDefinitionVersionMapper agentVersionMapper;
+
+    /** 快照解析器：对话入口统一从这里取智能体配置（versioning spec） */
+    private final com.aip.platform.workflow.snapshot.SnapshotResolver snapshotResolver;
 
     // ============================ 智能体 CRUD ============================
 
@@ -143,6 +130,7 @@ public class AgentServiceImpl implements IAgentService {
         if (StrUtil.isBlank(agent.getAgentName())) {
             throw new BusinessException("智能体名称不能为空");
         }
+        checkModeFields(agent);
         normalize(agent);
         if (StrUtil.isBlank(agent.getAgentCode())) {
             agent.setAgentCode("agent_" + IdUtil.fastSimpleUUID().substring(0, 8));
@@ -173,6 +161,15 @@ public class AgentServiceImpl implements IAgentService {
         if (exists == null) {
             throw new BusinessException("智能体不存在");
         }
+        // 更新时 mode/workflowId 未传则沿用原值再校验（7.6：workflow 模式必须关联工作流）
+        if (agent.getMode() == null) {
+            agent.setMode(exists.getMode());
+        }
+        if (agent.getWorkflowId() == null && agent.getMode() != null
+                && agent.getMode().equals(exists.getMode())) {
+            agent.setWorkflowId(exists.getWorkflowId());
+        }
+        checkModeFields(agent);
         normalize(agent);
         if (StrUtil.isNotBlank(agent.getAgentCode())) {
             checkCodeUnique(agent);
@@ -187,6 +184,22 @@ public class AgentServiceImpl implements IAgentService {
             saveSkillBinding(agent.getAgentId(), agent.getSkillIds());
         }
         return rows;
+    }
+
+    /**
+     * 模式字段校验（7.6）：workflow 模式必须关联工作流，mode 取值只允许 chat/workflow
+     */
+    private void checkModeFields(AgentDefinition agent) {
+        if (StrUtil.isBlank(agent.getMode())) {
+            agent.setMode(AgentDefinition.MODE_CHAT);
+        }
+        if (!AgentDefinition.MODE_CHAT.equals(agent.getMode())
+                && !AgentDefinition.MODE_WORKFLOW.equals(agent.getMode())) {
+            throw new BusinessException("模式取值非法，仅支持 chat / workflow");
+        }
+        if (AgentDefinition.MODE_WORKFLOW.equals(agent.getMode()) && agent.getWorkflowId() == null) {
+            throw new BusinessException("workflow 模式智能体必须关联一个工作流");
+        }
     }
 
     /**
@@ -214,6 +227,9 @@ public class AgentServiceImpl implements IAgentService {
                 messageMapper.deleteByConvIds(convIds);
                 conversationMapper.deleteByIds(convIds);
             }
+            // 级联删除版本快照（versioning spec：删除智能体级联删快照）
+            agentVersionMapper.delete(new LambdaQueryWrapper<com.aip.platform.agent.entity.AgentDefinitionVersion>()
+                    .eq(com.aip.platform.agent.entity.AgentDefinitionVersion::getAgentId, agentId));
         }
         return agentMapper.deleteByIds(ids);
     }
@@ -233,87 +249,177 @@ public class AgentServiceImpl implements IAgentService {
         return agentMapper.updateById(agent);
     }
 
+    /**
+     * 发布智能体（versioning spec）：冻结完整配置快照
+     *
+     * <p>config_json 收录模型/提示词/开场白/参数覆盖/工具/知识库/技能/模式/工作流绑定，
+     * 运行时由 SnapshotResolver 展开覆盖草稿。</p>
+     */
     @Override
     @Transactional(rollbackFor = Exception.class)
-    public int publish(Long agentId) {
-        return changeStatus(agentId, AgentDefinition.STATUS_PUBLISHED);
+    public int publish(Long agentId, String changeLog) {
+        if (agentId == null) {
+            throw new BusinessException("智能体ID不能为空");
+        }
+        AgentDefinition exists = agentMapper.selectById(agentId);
+        if (exists == null) {
+            throw new BusinessException("智能体不存在");
+        }
+        // workflow 模式必须关联工作流（后续 WorkflowModeRunner 依赖）
+        if (AgentDefinition.MODE_WORKFLOW.equals(exists.getMode()) && exists.getWorkflowId() == null) {
+            throw new BusinessException("workflow 模式智能体必须关联一个工作流");
+        }
+        // 审核开关开启：发布变为提交审核（PENDING，不生成快照，approve 时再真正发布）
+        if (auditEnabled) {
+            AgentDefinition pending = new AgentDefinition();
+            pending.setAgentId(agentId);
+            pending.setAuditStatus("PENDING");
+            return agentMapper.updateById(pending);
+        }
+        int newVersion = 1;
+        // 已有历史快照时递增（published_version 可能被下线清 0，按 max(version) 计算）
+        com.aip.platform.agent.entity.AgentDefinitionVersion latest =
+                agentVersionMapper.selectOne(
+                        new LambdaQueryWrapper<com.aip.platform.agent.entity.AgentDefinitionVersion>()
+                                .eq(com.aip.platform.agent.entity.AgentDefinitionVersion::getAgentId, agentId)
+                                .orderByDesc(com.aip.platform.agent.entity.AgentDefinitionVersion::getVersion)
+                                .last("LIMIT 1"));
+        if (latest != null && latest.getVersion() != null) {
+            newVersion = latest.getVersion() + 1;
+        }
+
+        com.aip.platform.agent.entity.AgentDefinitionVersion snap =
+                new com.aip.platform.agent.entity.AgentDefinitionVersion();
+        snap.setAgentId(agentId);
+        snap.setVersion(newVersion);
+        snap.setConfigJson(buildAgentConfigJson(exists));
+        snap.setChangeLog(StrUtil.isNotBlank(changeLog) ? changeLog : "发布 v" + newVersion);
+        snap.setPublishBy(SecurityUtils.getUsername());
+        snap.setPublishTime(LocalDateTime.now());
+        agentVersionMapper.insert(snap);
+
+        AgentDefinition update = new AgentDefinition();
+        update.setAgentId(agentId);
+        update.setStatus(AgentDefinition.STATUS_PUBLISHED);
+        update.setPublishedVersion(newVersion);
+        return agentMapper.updateById(update);
+    }
+
+    /** 组装智能体完整配置快照 JSON（versioning spec：Agent snapshot fields） */
+    private String buildAgentConfigJson(AgentDefinition agent) {
+        Map<String, Object> config = new LinkedHashMap<>();
+        config.put("modelId", agent.getModelId());
+        config.put("systemPrompt", agent.getSystemPrompt());
+        config.put("prologue", agent.getPrologue());
+        config.put("temperature", agent.getTemperature());
+        config.put("maxTokens", agent.getMaxTokens());
+        config.put("tools", agent.getToolsJson());
+        config.put("knowledgeIds", agent.getKnowledgeIds());
+        config.put("variables", agent.getVariables());
+        config.put("mode", agent.getMode());
+        config.put("workflowId", agent.getWorkflowId());
+        config.put("skillIds", loadAgentSkillIds(agent.getAgentId()));
+        try {
+            return objectMapper.writeValueAsString(config);
+        } catch (Exception e) {
+            throw new BusinessException("智能体快照序列化失败：" + e.getMessage());
+        }
+    }
+
+    /** 读取智能体当前挂载的技能ID（快照需要） */
+    private List<Long> loadAgentSkillIds(Long agentId) {
+        try {
+            List<Long> ids = skillService.selectSkillIdsByBiz(
+                    com.aip.platform.skill.entity.SkillBinding.BizType.AGENT, agentId);
+            return ids == null ? new ArrayList<>() : ids;
+        } catch (Exception e) {
+            log.warn("发布快照读取技能列表失败 agentId={}：{}", agentId, e.getMessage());
+            return new ArrayList<>();
+        }
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public int unpublish(Long agentId) {
+        if (agentId == null) {
+            throw new BusinessException("智能体ID不能为空");
+        }
+        AgentDefinition exists = agentMapper.selectById(agentId);
+        if (exists == null) {
+            throw new BusinessException("智能体不存在");
+        }
+        if (exists.getPublishedVersion() == null) {
+            throw new BusinessException("智能体从未发布，无需下线");
+        }
+        AgentDefinition update = new AgentDefinition();
+        update.setAgentId(agentId);
+        update.setPublishedVersion(0);
+        return agentMapper.updateById(update);
     }
 
     // ============================ 对话 ============================
 
     @Override
     public AgentReplyDTO chat(Long agentId, Long conversationId, String content) {
-        // 1. 预处理：校验智能体与会话、落库用户消息、组装上下文、加载模型
+        // 1. 预处理：校验智能体与会话、落库用户消息、解析快照、加载模型
         ChatContext ctx = prepareContext(agentId, conversationId, content);
 
-        // 2. 调用大模型（同步）。挂载了脚本时走工具循环：模型要求调用脚本就执行并把结果回灌
-        long start = System.currentTimeMillis();
-        LlmResponse response;
-        try {
-            response = callModelWithTools(ctx);
-        } catch (Exception e) {
-            log.error("智能体调用异常 agentId={}: {}", agentId, e.getMessage());
-            saveFailedReply(ctx, e.getMessage(), start);
-            throw new BusinessException("智能体调用失败: " + e.getMessage());
+        // 2. 委托对应模式 Runner（D6：循环与持久化在 runtime 层，本类只做编排）
+        AgentReplyDTO dto;
+        if (ctx.getSnapshot().isWorkflowMode()) {
+            dto = workflowModeRunner.run(ctx.getSnapshot(), ctx.getConversation(),
+                    content, ctx.getState());
+        } else {
+            dto = chatModeRunner.run(ctx.getSnapshot(), ctx.getModel(), ctx.getConversation(),
+                    content, ctx.getState(), null);
         }
 
-        // 3. 失败分支：记录失败消息后抛出业务异常，由全局异常处理返回
-        if (response == null || !response.isSuccess()) {
-            String err = response == null ? "大模型未返回任何内容" : response.getErrorMsg();
-            saveFailedReply(ctx, err, start);
-            throw new BusinessException("智能体调用失败: " + err);
+        // 3. 失败分支转业务异常（消息已由 Runner 落库）
+        if (dto != null && Boolean.FALSE.equals(dto.getSuccess())) {
+            throw new BusinessException("智能体调用失败: " + dto.getErrorMsg());
         }
-
-        // 4. 成功分支：落库回复并回写会话统计
-        int tokens = response.getTotalTokens() == null ? 0 : response.getTotalTokens();
-        return finishReply(ctx, response.getContent(), tokens, response.getCostMs(), response.getModelName());
+        return dto;
     }
 
     @Override
     public Flux<String> chatStream(Long agentId, Long conversationId, String content) {
         ChatContext ctx = prepareContext(agentId, conversationId, content);
-        long start = System.currentTimeMillis();
 
-        // 智能体挂了可执行脚本时，必须先拿到完整回复才能判断是否需要调用脚本，
-        // 因此改为「先跑工具循环，再把最终答案分片推流」，保证与非流式链路行为一致。
-        if (hasCallableScripts(ctx)) {
-            return Flux.defer(() -> {
-                try {
-                    LlmResponse response = callModelWithTools(ctx);
-                    if (response == null || !response.isSuccess()) {
-                        String err = response == null ? "大模型未返回任何内容" : response.getErrorMsg();
-                        saveFailedReply(ctx, err, start);
-                        return Flux.error(new BusinessException("智能体调用失败: " + err));
-                    }
-                    int tokens = response.getTotalTokens() == null ? 0 : response.getTotalTokens();
-                    finishReply(ctx, response.getContent(), tokens, response.getCostMs(), response.getModelName());
-                    return Flux.fromIterable(splitForStream(response.getContent()));
-                } catch (Exception e) {
-                    log.error("智能体流式调用异常 agentId={}: {}", agentId, e.getMessage());
-                    saveFailedReply(ctx, e.getMessage(), start);
-                    return Flux.error(new BusinessException("智能体调用失败: " + e.getMessage()));
+        // 7.7 事件化流式：工具阶段推 tool_start/tool_end，最终答案阶段推 text_delta，
+        // 结束推 done（携带消息ID），出错推 error 后仍以 done 收口（连接正常关闭）。
+        // workflow 模式无增量语义（输出是一次性产物），同步跑完把回复整体作为事件推流。
+        return Flux.<String>create(sink -> {
+            AgentStreamEvents events = new AgentStreamEvents(objectMapper);
+            try {
+                AgentReplyDTO dto;
+                if (ctx.getSnapshot().isWorkflowMode()) {
+                    dto = workflowModeRunner.run(ctx.getSnapshot(), ctx.getConversation(),
+                            content, ctx.getState());
+                } else {
+                    StreamEventListener listener =
+                            new StreamEventListener(events).attach(sink);
+                    dto = chatModeRunner.runStream(ctx.getSnapshot(), ctx.getModel(),
+                            ctx.getConversation(), content, ctx.getState(), listener);
                 }
-            }).subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic());
-        }
-
-        // reactor 流里需要跨线程累积全文，故使用 AtomicReference 持有 StringBuilder
-        AtomicReference<StringBuilder> buffer = new AtomicReference<>(new StringBuilder());
-
-        return llmClient.stream(ctx.getModel(), ctx.getMessages(), ctx.getTemperature(),
-                        ctx.getMaxTokens(), Constants.BizType.AGENT, String.valueOf(agentId))
-                .doOnNext(chunk -> {
-                    if (chunk != null) {
-                        buffer.get().append(chunk);
-                    }
-                })
-                .doFinally(signal -> {
-                    String full = buffer.get().toString();
-                    if (StrUtil.isNotBlank(full)) {
-                        finishReply(ctx, full, 0, (int) (System.currentTimeMillis() - start), null);
-                    } else if (signal == SignalType.ON_ERROR) {
-                        saveFailedReply(ctx, "流式调用失败", start);
-                    }
-                });
+                if (dto == null) {
+                    sink.next(events.error("智能体未返回结果"));
+                } else if (Boolean.FALSE.equals(dto.getSuccess())) {
+                    sink.next(events.error(dto.getErrorMsg()));
+                }
+                sink.next(events.done(dto == null ? null : dto.getMessageId(),
+                        dto == null ? "" : dto.getContent(),
+                        dto == null ? null : dto.getCostMs()));
+                sink.complete();
+            } catch (Exception e) {
+                log.error("智能体流式调用异常 agentId={}: {}", agentId, e.getMessage());
+                try {
+                    sink.next(events.error(e.getMessage()));
+                    sink.next(events.done(null, "", null));
+                } finally {
+                    sink.complete();
+                }
+            }
+        }).subscribeOn(reactor.core.scheduler.Schedulers.boundedElastic());
     }
 
     // ============================ 会话 / 消息 ============================
@@ -351,23 +457,23 @@ public class AgentServiceImpl implements IAgentService {
     // ============================ 私有方法 ============================
 
     /**
-     * 对话前的统一预处理：校验智能体与会话、落库用户消息、组装上下文、加载模型
+     * 对话前的统一预处理：校验智能体与会话、落库用户消息、解析快照、加载模型与会话状态
+     *
+     * <p>versioning spec：智能体配置经 SnapshotResolver 解析（未发布/已下线拒绝），
+     * 草稿修改不影响线上对话行为。消息组装与循环在 Runner 内完成（D6 瘦身）。</p>
      */
     private ChatContext prepareContext(Long agentId, Long conversationId, String content) {
         if (agentId == null) {
             throw new BusinessException("智能体不存在");
         }
-        AgentDefinition agent = agentMapper.selectDetail(agentId);
-        if (agent == null) {
-            throw new BusinessException("智能体不存在");
-        }
+        AgentDefinition agent = snapshotResolver.resolveAgent(agentId, false);
         if (StrUtil.isBlank(content)) {
             throw new BusinessException("发送内容不能为空");
         }
 
         Long convId = conversationId;
         if (convId == null) {
-            convId = createConversation(agentId, content);
+            convId = createConversation(agentId, content, agent.getMode());
         } else {
             AgentConversation conv = conversationMapper.selectById(convId);
             if (conv == null) {
@@ -381,295 +487,43 @@ public class AgentServiceImpl implements IAgentService {
         // 用户消息先落库：即便后续大模型调用失败，刷新页面也能看到这条提问
         saveUserMessage(convId, content);
 
+        // 使用统计（7.8：use_count / last_used_time，广场与列表展示用）
+        try {
+            agentMapper.update(null, new LambdaUpdateWrapper<AgentDefinition>()
+                    .eq(AgentDefinition::getAgentId, agentId)
+                    .setSql("use_count = COALESCE(use_count, 0) + 1")
+                    .set(AgentDefinition::getLastUsedTime, LocalDateTime.now()));
+        } catch (Exception e) {
+            log.warn("智能体使用统计更新失败 agentId={}：{}", agentId, e.getMessage());
+        }
+
         ChatContext ctx = new ChatContext();
         ctx.setAgent(agent);
+        ctx.setSnapshot(AgentSnapshot.from(agent));
+        ctx.setConversation(conversationMapper.selectById(convId));
         ctx.setConvId(convId);
-        ctx.setMessages(buildMessages(agent, convId, content));
+
+        // 会话状态（变量默认值兜底合并，orchestration spec: Conversation variables）
+        ConversationState state = ConversationState.load(objectMapper, ctx.getConversation());
+        state.mergeDefaults(agent.getVariables());
+        ctx.setState(state);
 
         LlmModel model = llmClient.getOrLoadModel(agent.getModelId());
         ctx.setModel(model);
-        ctx.setTemperature(agent.getTemperature() != null ? agent.getTemperature() : model.getTemperature());
-        ctx.setMaxTokens(agent.getMaxTokens() != null ? agent.getMaxTokens() : model.getMaxTokens());
         return ctx;
     }
 
     /**
-     * 组装发送给大模型的消息列表：系统提示词 + 知识库检索结果 + 最近 N 条历史（含本次提问）
-     *
-     * @param userQuery 本次用户提问，用于知识库检索；为空时跳过检索
+     * 新建会话，标题取提问内容的前 20 个字符，模式继承智能体编排模式
      */
-    private List<LlmMessage> buildMessages(AgentDefinition agent, Long convId, String userQuery) {
-        List<LlmMessage> messages = new ArrayList<>();
-        String systemPrompt = StrUtil.isNotBlank(agent.getSystemPrompt())
-                ? agent.getSystemPrompt()
-                : DEFAULT_SYSTEM_PROMPT;
-        // 把该智能体挂载的技能正文追加进系统提示词，让模型具备对应领域的做事方法
-        try {
-            String skillPrompt = skillService.buildSkillPrompt(
-                    com.aip.platform.skill.entity.SkillBinding.BizType.AGENT, agent.getAgentId());
-            if (StrUtil.isNotBlank(skillPrompt)) {
-                systemPrompt = systemPrompt + skillPrompt;
-            }
-        } catch (Exception e) {
-            // 技能加载失败不能影响正常对话，记录日志后继续
-            log.warn("加载智能体技能失败 agentId={}: {}", agent.getAgentId(), e.getMessage());
-        }
-        // 系统提示词始终放在最前面
-        messages.add(LlmMessage.system(systemPrompt));
-
-        // 知识库检索：按本次提问召回相关片段，作为「参考资料」插在历史之前，
-        // 让模型在回答时优先依据真实文档，而不是凭记忆编造。
-        String knowledgeCtx = buildKnowledgeContext(agent, userQuery);
-        if (StrUtil.isNotBlank(knowledgeCtx)) {
-            messages.add(LlmMessage.system(knowledgeCtx));
-        }
-
-        List<AgentMessage> history = messageMapper.selectLatestMessages(convId, HISTORY_LIMIT);
-        if (history != null) {
-            for (AgentMessage item : history) {
-                if (StrUtil.isBlank(item.getContent())) {
-                    continue;
-                }
-                if (AgentMessage.ROLE_ASSISTANT.equals(item.getRole())) {
-                    messages.add(LlmMessage.assistant(item.getContent()));
-                } else if (!AgentMessage.ROLE_SYSTEM.equals(item.getRole())) {
-                    messages.add(LlmMessage.user(item.getContent()));
-                }
-            }
-        }
-        return messages;
-    }
-
-    /**
-     * 按智能体绑定的知识库检索与本次提问相关的片段
-     *
-     * <p>检索属于「增强」而非必经环节：知识库被删、向量接口异常等情况一律降级为空，
-     * 不阻断对话。返回的文本已经带来源标注，便于模型引用。</p>
-     */
-    private String buildKnowledgeContext(AgentDefinition agent, String userQuery) {
-        List<Long> baseIds = parseIdList(agent.getKnowledgeIds());
-        if (baseIds.isEmpty() || StrUtil.isBlank(userQuery)) {
-            return null;
-        }
-        try {
-            String ctx = knowledgeSearch.buildContext(baseIds, userQuery, null, KNOWLEDGE_MAX_CHARS);
-            if (StrUtil.isBlank(ctx)) {
-                return null;
-            }
-            return "以下是知识库（用户上传的文档）中与本次提问最相关的内容，"
-                    + "请优先依据这些资料作答；资料未覆盖的部分可以结合通用知识，"
-                    + "但要说明这是通用知识而非文档内容。\n\n"
-                    + "----- 知识库资料开始 -----\n" + ctx + "\n----- 知识库资料结束 -----";
-        } catch (Exception e) {
-            log.warn("知识库检索失败 agentId={}：{}", agent.getAgentId(), e.getMessage());
-            return null;
-        }
-    }
-
-    /** 解析 "1,2" / "[1,2]" / "[1, 2]" 形式的 ID 列表 */
-    private List<Long> parseIdList(String raw) {
-        if (StrUtil.isBlank(raw)) {
-            return List.of();
-        }
-        String s = raw.trim().replaceAll("[\\[\\]\"']", "");
-        List<Long> ids = new ArrayList<>();
-        for (String part : s.split("[,，\\s]+")) {
-            String t = part.trim();
-            if (t.isEmpty()) {
-                continue;
-            }
-            try {
-                long v = Long.parseLong(t);
-                if (v > 0) {
-                    ids.add(v);
-                }
-            } catch (NumberFormatException ignored) {
-                // 忽略非法项，避免一条脏数据让整个对话失败
-            }
-        }
-        return ids;
-    }
-
-    // ============================ 脚本工具调用 ============================
-
-    /**
-     * 调用大模型，支持脚本工具循环：
-     * 模型输出工具调用块 → 执行脚本 → 把结果作为上下文回灌 → 再次调用模型，直到给出最终答案。
-     * 没有可用脚本时退化为单次普通调用，行为与改造前完全一致。
-     */
-    private LlmResponse callModelWithTools(ChatContext ctx) {
-        List<SkillScript> scripts = loadScripts(ctx.getAgent().getAgentId());
-        if (scripts.isEmpty()) {
-            return llmClient.chat(ctx.getModel(), ctx.getMessages(), ctx.getTemperature(),
-                    ctx.getMaxTokens(), Constants.BizType.AGENT, String.valueOf(ctx.getAgent().getAgentId()));
-        }
-
-        List<LlmMessage> messages = ctx.getMessages();
-        int rounds = maxToolRounds > 0 ? maxToolRounds : 3;
-        int totalTokens = 0;
-        int totalCost = 0;
-        LlmResponse last = null;
-
-        for (int i = 0; i < rounds; i++) {
-            LlmResponse resp = llmClient.chat(ctx.getModel(), messages, ctx.getTemperature(),
-                    ctx.getMaxTokens(), Constants.BizType.AGENT, String.valueOf(ctx.getAgent().getAgentId()));
-            if (resp == null) {
-                return null;
-            }
-            totalTokens += resp.getTotalTokens() == null ? 0 : resp.getTotalTokens();
-            totalCost += resp.getCostMs() == null ? 0 : resp.getCostMs();
-            if (!resp.isSuccess()) {
-                return resp;
-            }
-            last = resp;
-
-            ToolCall call = parseToolCall(resp.getContent());
-            if (call == null) {
-                // 没有调用指令，说明已经是最终答案
-                resp.setTotalTokens(totalTokens);
-                resp.setCostMs(totalCost);
-                return resp;
-            }
-
-            log.info("智能体调用脚本 agentId={} tool={} args={}", ctx.getAgent().getAgentId(), call.tool, call.args);
-            ScriptResult result = scriptService.runByCode(scripts, call.tool, call.args,
-                    ISkillScriptService.BIZ_AGENT, String.valueOf(ctx.getAgent().getAgentId()));
-
-            // 把模型的调用意图与脚本结果都回灌进上下文，模型才能接着生成最终答案
-            messages.add(LlmMessage.assistant(resp.getContent()));
-            messages.add(LlmMessage.user("工具「" + call.tool + "」的执行结果如下：\n"
-                    + result.toPromptText()
-                    + "\n（这是脚本真实执行的输出，请基于它回答用户；如还需调用其它工具，"
-                    + "继续按之前的格式输出工具调用块。）"));
-        }
-
-        // 轮次用尽，强制模型收口给最终答案
-        messages.add(LlmMessage.user("已达到工具调用次数上限，不要再调用工具，请直接基于已有结果给出最终答案。"));
-        LlmResponse resp = llmClient.chat(ctx.getModel(), messages, ctx.getTemperature(),
-                ctx.getMaxTokens(), Constants.BizType.AGENT, String.valueOf(ctx.getAgent().getAgentId()));
-        if (resp != null) {
-            totalTokens += resp.getTotalTokens() == null ? 0 : resp.getTotalTokens();
-            totalCost += resp.getCostMs() == null ? 0 : resp.getCostMs();
-            resp.setTotalTokens(totalTokens);
-            resp.setCostMs(totalCost);
-        }
-        return resp;
-    }
-
-    /** 判断该智能体是否挂载了可调用的脚本（决定流式链路是否需要先跑工具循环） */
-    private boolean hasCallableScripts(ChatContext ctx) {
-        try {
-            return !loadScripts(ctx.getAgent().getAgentId()).isEmpty();
-        } catch (Exception e) {
-            log.debug("检查智能体脚本失败: {}", e.getMessage());
-            return false;
-        }
-    }
-
-    /** 加载智能体通过技能挂载的全部可用脚本 */
-    private List<SkillScript> loadScripts(Long agentId) {
-        if (agentId == null) {
-            return Collections.emptyList();
-        }
-        try {
-            List<Long> skillIds = skillService.selectSkillIdsByBiz(
-                    com.aip.platform.skill.entity.SkillBinding.BizType.AGENT, agentId);
-            if (skillIds == null || skillIds.isEmpty()) {
-                return Collections.emptyList();
-            }
-            List<SkillScript> scripts = scriptService.selectEnabledBySkillIds(skillIds);
-            return scripts == null ? Collections.emptyList() : scripts;
-        } catch (Exception e) {
-            log.warn("加载智能体脚本失败 agentId={}: {}", agentId, e.getMessage());
-            return Collections.emptyList();
-        }
-    }
-
-    /**
-     * 从模型输出中解析脚本调用块：
-     * <pre>```tool
-     * {"tool": "脚本编码", "args": {...}}
-     * ```</pre>
-     */
-    private ToolCall parseToolCall(String text) {
-        if (StrUtil.isBlank(text)) {
-            return null;
-        }
-        // 1) 优先匹配规范写法：```tool {json} ```
-        Matcher m = TOOL_BLOCK.matcher(text);
-        while (m.find()) {
-            ToolCall call = parseToolJson(m.group(1));
-            if (call != null) {
-                return call;
-            }
-        }
-        // 2) 兜底：部分模型会省略代码块，直接输出裸 JSON，此时要求整段就是一个调用指令
-        String trimmed = text.trim();
-        if (trimmed.startsWith("{") && trimmed.endsWith("}")) {
-            return parseToolJson(trimmed);
-        }
-        return null;
-    }
-
-    /** 从一段文本中截出 JSON 并解析成工具调用指令 */
-    private ToolCall parseToolJson(String body) {
-        if (StrUtil.isBlank(body)) {
-            return null;
-        }
-        int start = body.indexOf('{');
-        int end = body.lastIndexOf('}');
-        if (start < 0 || end <= start) {
-            return null;
-        }
-        try {
-            JsonNode node = objectMapper.readTree(body.substring(start, end + 1));
-            String tool = node.path("tool").asText(null);
-            if (StrUtil.isBlank(tool)) {
-                return null;
-            }
-            JsonNode args = node.get("args");
-            String argsJson = args == null || args.isNull() ? "{}" : objectMapper.writeValueAsString(args);
-            return new ToolCall(tool.trim(), argsJson);
-        } catch (Exception e) {
-            log.debug("解析工具调用块失败: {}", e.getMessage());
-            return null;
-        }
-    }
-
-    /** 把最终答案切成小片，让前端仍有逐步输出的效果 */
-    private List<String> splitForStream(String text) {
-        String content = text == null ? "" : text;
-        if (content.isEmpty()) {
-            return Collections.emptyList();
-        }
-        List<String> chunks = new ArrayList<>();
-        for (int i = 0; i < content.length(); i += STREAM_CHUNK_SIZE) {
-            chunks.add(content.substring(i, Math.min(i + STREAM_CHUNK_SIZE, content.length())));
-        }
-        return chunks;
-    }
-
-    /** 一次脚本调用指令 */
-    private static class ToolCall {
-        private final String tool;
-        private final String args;
-
-        ToolCall(String tool, String args) {
-            this.tool = tool;
-            this.args = args;
-        }
-    }
-
-    /**
-     * 新建会话，标题取提问内容的前 20 个字符
-     */
-    private Long createConversation(Long agentId, String content) {
+    private Long createConversation(Long agentId, String content, String mode) {
         AgentConversation conv = new AgentConversation();
         conv.setAgentId(agentId);
         conv.setUserId(SecurityUtils.getUserId());
         conv.setTitle(buildTitle(content));
         conv.setMessageCount(0);
         conv.setStatus(AgentConversation.STATUS_NORMAL);
+        conv.setMode(StrUtil.isNotBlank(mode) ? mode : AgentConversation.MODE_CHAT);
         LocalDateTime now = LocalDateTime.now();
         conv.setCreateTime(now);
         conv.setUpdateTime(now);
@@ -698,61 +552,6 @@ public class AgentServiceImpl implements IAgentService {
     }
 
     /**
-     * 落库失败的助手消息，并回写会话消息数
-     */
-    private void saveFailedReply(ChatContext ctx, String errorMsg, long startMs) {
-        try {
-            AgentMessage msg = new AgentMessage();
-            msg.setConvId(ctx.getConvId());
-            msg.setRole(AgentMessage.ROLE_ASSISTANT);
-            msg.setContent("");
-            msg.setStatus(AgentMessage.STATUS_FAIL);
-            msg.setErrorMsg(truncate(errorMsg, ERROR_MSG_MAX_LEN));
-            msg.setModelName(ctx.getModel() == null ? null : ctx.getModel().getModelName());
-            msg.setTokens(0);
-            msg.setCostMs((int) Math.max(0, System.currentTimeMillis() - startMs));
-            msg.setCreateTime(LocalDateTime.now());
-            messageMapper.insert(msg);
-            incrMessageCount(ctx.getConvId());
-        } catch (Exception e) {
-            log.warn("记录失败消息异常 convId={}: {}", ctx.getConvId(), e.getMessage());
-        }
-    }
-
-    /**
-     * 落库成功的助手消息，回写会话统计，并组装返回 DTO
-     */
-    private AgentReplyDTO finishReply(ChatContext ctx, String content, int tokens,
-                                      Integer costMs, String responseModelName) {
-        String modelName = StrUtil.isNotBlank(responseModelName)
-                ? responseModelName
-                : (ctx.getModel() == null ? null : ctx.getModel().getModelName());
-
-        AgentMessage reply = new AgentMessage();
-        reply.setConvId(ctx.getConvId());
-        reply.setRole(AgentMessage.ROLE_ASSISTANT);
-        reply.setContent(content == null ? "" : content);
-        reply.setTokens(tokens);
-        reply.setModelName(modelName);
-        reply.setCostMs(costMs == null ? 0 : costMs);
-        reply.setStatus(AgentMessage.STATUS_NORMAL);
-        reply.setCreateTime(LocalDateTime.now());
-        messageMapper.insert(reply);
-
-        incrMessageCount(ctx.getConvId());
-
-        AgentReplyDTO dto = new AgentReplyDTO();
-        dto.setConversationId(ctx.getConvId());
-        dto.setMessageId(reply.getMsgId());
-        dto.setContent(reply.getContent());
-        dto.setModelName(modelName);
-        dto.setTokens(tokens);
-        dto.setCostMs(reply.getCostMs());
-        dto.setSuccess(Boolean.TRUE);
-        return dto;
-    }
-
-    /**
      * 会话消息数 +2（一问一答）并刷新更新时间
      */
     private void incrMessageCount(Long convId) {
@@ -763,7 +562,7 @@ public class AgentServiceImpl implements IAgentService {
     }
 
     /**
-     * 别名归一化：agentKey -&gt; agentCode、tools 数组 -&gt; toolsJson
+     * 别名归一化：agentKey -> agentCode、tools 数组 -> toolsJson
      */
     private void normalize(AgentDefinition agent) {
         if (agent == null) {
@@ -791,11 +590,30 @@ public class AgentServiceImpl implements IAgentService {
      */
     private void fillTools(AgentDefinition agent) {
         if (agent == null || StrUtil.isBlank(agent.getToolsJson())) {
+            if (agent != null) {
+                agent.setToolCount(0);
+            }
             return;
         }
         try {
-            agent.setTools(objectMapper.readValue(agent.getToolsJson(), new TypeReference<List<String>>() {
-            }));
+            // 7.8：兼容三种形态（[toolId] / [{type,refId}] / 旧 ["toolCode"]），
+            // 数量统一按数组元素个数回填；字符串数组形态同时回填给前端 tools 字段
+            JsonNode arr = objectMapper.readTree(agent.getToolsJson());
+            if (arr.isArray()) {
+                agent.setToolCount(arr.size());
+                boolean allStrings = true;
+                for (JsonNode item : arr) {
+                    if (!item.isTextual()) {
+                        allStrings = false;
+                        break;
+                    }
+                }
+                if (allStrings) {
+                    agent.setTools(objectMapper.readValue(agent.getToolsJson(),
+                            new TypeReference<List<String>>() {
+                            }));
+                }
+            }
         } catch (Exception e) {
             log.debug("解析工具配置失败 agentId={}: {}", agent.getAgentId(), e.getMessage());
         }
@@ -824,6 +642,30 @@ public class AgentServiceImpl implements IAgentService {
         } catch (Exception e) {
             log.debug("加载智能体技能失败 agentId={}: {}", agent.getAgentId(), e.getMessage());
         }
+    }
+
+    /** 解析 "1,2" / "[1,2]" / "[1, 2]" 形式的 ID 列表（fillKnowledge 回显用） */
+    private List<Long> parseIdList(String raw) {
+        if (StrUtil.isBlank(raw)) {
+            return List.of();
+        }
+        String s = raw.trim().replaceAll("[\\[\\]\"']", "");
+        List<Long> ids = new ArrayList<>();
+        for (String part : s.split("[,，\\s]+")) {
+            String t = part.trim();
+            if (t.isEmpty()) {
+                continue;
+            }
+            try {
+                long v = Long.parseLong(t);
+                if (v > 0) {
+                    ids.add(v);
+                }
+            } catch (NumberFormatException ignored) {
+                // 忽略非法项，避免一条脏数据让整个列表回显失败
+            }
+        }
+        return ids;
     }
 
     /** 回填智能体绑定的知识库（数组 + 名称），供前端表单回显 */
@@ -885,21 +727,22 @@ public class AgentServiceImpl implements IAgentService {
     }
 
     /**
-     * 一次对话的上下文快照
+     * 一次对话的上下文快照（D6：只承载编排入口需要的数据，循环细节在 Runner 内）
      */
     @Data
     private static class ChatContext {
 
         private AgentDefinition agent;
 
+        /** 运行时只读快照（决定 chat/workflow 模式与工具绑定） */
+        private AgentSnapshot snapshot;
+
+        private AgentConversation conversation;
+
+        private ConversationState state;
+
         private LlmModel model;
 
         private Long convId;
-
-        private List<LlmMessage> messages;
-
-        private Double temperature;
-
-        private Integer maxTokens;
     }
 }
