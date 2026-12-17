@@ -82,6 +82,10 @@
     </el-card>
 
     <el-drawer v-model="detailOpen" title="运行详情" size="52%">
+      <div v-if="liveActive" class="live-bar">
+        <el-tag type="warning" size="small" effect="dark">事件流实时刷新中</el-tag>
+        <span class="live-tip">节点状态变化自动更新</span>
+      </div>
       <el-descriptions v-if="detail.instance" :column="2" border size="small" style="margin-bottom: 16px">
         <el-descriptions-item label="流程">{{ detail.instance.defName }}</el-descriptions-item>
         <el-descriptions-item label="状态">
@@ -114,6 +118,12 @@
             <div class="tl-head">
               <span class="tl-name">{{ n.nodeName || n.nodeId }}</span>
               <el-tag size="small" :type="statusType(n.status)">{{ n.nodeType }}</el-tag>
+              <!-- 迭代/重试/错误策略（11.14） -->
+              <el-tag v-if="n.iteration" size="small" type="warning" effect="plain">迭代 {{ n.iteration }}</el-tag>
+              <el-tag v-if="n.retryCount" size="small" type="danger" effect="plain">重试 {{ n.retryCount }} 次</el-tag>
+              <el-tag v-if="n.errorPolicy && n.errorPolicy !== 'fail'" size="small" effect="plain">
+                策略 {{ n.errorPolicy }}
+              </el-tag>
               <span class="tl-cost">{{ n.costMs }} ms</span>
             </div>
             <div v-if="n.errorMsg" class="tl-error">错误：{{ n.errorMsg }}</div>
@@ -129,15 +139,45 @@
         </el-timeline-item>
       </el-timeline>
       <div v-if="!detail.nodeRuns || detail.nodeRuns.length === 0" class="empty-tip">暂无节点记录</div>
+
+      <!-- 人工介入问题列表与回复入口（11.14） -->
+      <template v-if="questions.length">
+        <div class="panel-title" style="margin: 16px 0 10px">人工介入</div>
+        <el-table :data="questions" size="small" border>
+          <el-table-column prop="question" label="问题" min-width="180" show-overflow-tooltip />
+          <el-table-column label="状态" width="90" align="center">
+            <template #default="{ row }">
+              <el-tag size="small" :type="row.status === 'PENDING' ? 'warning' : 'success'">
+                {{ row.status === 'PENDING' ? '待回复' : row.status === 'ANSWERED' ? '已回复' : row.status }}
+              </el-tag>
+            </template>
+          </el-table-column>
+          <el-table-column prop="answer" label="回复内容" min-width="150" show-overflow-tooltip />
+          <el-table-column prop="answerTime" label="回复时间" width="160" />
+          <el-table-column v-if="hasPendingQuestion" label="回复入口" width="230">
+            <template #default="{ row }">
+              <div v-if="row.status === 'PENDING'" class="answer-row">
+                <el-input v-model="answerInputs[row.questionId]" size="small" placeholder="回复以继续流程"
+                  @keydown.enter.prevent="doAnswer(row)" />
+                <el-button type="primary" size="small" :loading="answering" @click="doAnswer(row)">发送</el-button>
+              </div>
+              <span v-else>—</span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </template>
     </el-drawer>
   </div>
 </template>
 
 <script setup>
-import { ref, reactive, onMounted } from 'vue'
+import { ref, reactive, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Delete, View, RefreshRight } from '@element-plus/icons-vue'
-import { listInstances, getInstanceDetail, retryInstance, delInstance } from '@/api/workflow'
+import {
+  listInstances, getInstanceDetail, retryInstance, delInstance,
+  listQuestions, answerQuestion, subscribeInstanceEvents
+} from '@/api/workflow'
 import { listDefs } from '@/api/workflow'
 
 const loading = ref(false)
@@ -149,6 +189,17 @@ const detailOpen = ref(false)
 const detail = ref({ instance: null, nodeRuns: [] })
 const selectedIds = ref([])
 const multiple = ref(false)
+
+// 人工介入（11.14）
+const questions = ref([])
+const answerInputs = reactive({})
+const answering = ref(false)
+const hasPendingQuestion = computed(() => questions.value.some(q => q.status === 'PENDING'))
+
+// 事件流实时刷新（11.14）
+const liveActive = ref(false)
+let liveSub = null
+let liveTimer = null
 
 const queryParams = reactive({ pageNum: 1, pageSize: 10, defId: undefined, status: '' })
 
@@ -216,10 +267,98 @@ function resetQuery() {
 
 function openDetail(row) {
   detail.value = { instance: null, nodeRuns: [] }
+  questions.value = []
   detailOpen.value = true
-  getInstanceDetail(row.instanceId).then((res) => {
-    detail.value = res || {}
-  })
+  refreshDetail(row.instanceId, row.status)
+}
+
+/** 拉详情 + 问题列表；运行中实例订阅事件流节流刷新（11.14） */
+function refreshDetail(instanceId, statusHint) {
+  return getInstanceDetail(instanceId)
+    .then((res) => {
+      detail.value = res || { instance: null, nodeRuns: [] }
+      const status = detail.value.instance?.status || statusHint
+      if (status === 'RUNNING' || status === 'WAITING') {
+        startLive(instanceId)
+      } else {
+        stopLive()
+      }
+    })
+    .then(() => fetchQuestions(instanceId))
+}
+
+function fetchQuestions(instanceId) {
+  return listQuestions(instanceId)
+    .then((res) => {
+      questions.value = res.data || []
+    })
+    .catch(() => {
+      questions.value = []
+    })
+}
+
+function startLive(instanceId) {
+  if (liveSub) return
+  liveActive.value = true
+  liveSub = subscribeInstanceEvents(
+    instanceId,
+    () => {
+      // 节流：事件密集时 600ms 批量刷新一次
+      clearTimeout(liveTimer)
+      liveTimer = setTimeout(() => {
+        getInstanceDetail(instanceId).then((res) => {
+          detail.value = res || detail.value
+          fetchQuestions(instanceId)
+        })
+      }, 600)
+    },
+    () => {
+      // 实例结束：停订阅 + 最终刷新
+      stopLive()
+      clearTimeout(liveTimer)
+      getInstanceDetail(instanceId).then((res) => {
+        detail.value = res || detail.value
+        fetchQuestions(instanceId)
+      })
+    },
+    () => stopLive()
+  )
+}
+
+function stopLive() {
+  if (liveSub) {
+    liveSub.abort()
+    liveSub = null
+  }
+  liveActive.value = false
+}
+
+watch(detailOpen, (v) => {
+  if (!v) {
+    stopLive()
+    clearTimeout(liveTimer)
+  }
+})
+
+onBeforeUnmount(() => {
+  stopLive()
+  clearTimeout(liveTimer)
+})
+
+/** 人工介入回复：answer 端点会恢复实例执行（11.14） */
+function doAnswer(row) {
+  const text = (answerInputs[row.questionId] || '').trim()
+  if (!text) return ElMessage.warning('请输入回复内容')
+  answering.value = true
+  answerQuestion(row.questionId, text)
+    .then(() => {
+      ElMessage.success('已回复，实例继续执行')
+      answerInputs[row.questionId] = ''
+      refreshDetail(row.instanceId)
+    })
+    .finally(() => {
+      answering.value = false
+    })
 }
 
 function handleRetry(row) {
@@ -295,5 +434,20 @@ onMounted(() => {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+.live-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.live-tip {
+  font-size: 12px;
+  color: #909399;
+}
+.answer-row {
+  display: flex;
+  gap: 4px;
+  align-items: center;
 }
 </style>
