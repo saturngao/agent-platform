@@ -121,6 +121,50 @@ platform:
       work-dir:
       # 智能体对话中允许的最大工具调用轮数，防止模型反复调用死循环
       max-tool-rounds: 3
+      # 脚本沙箱（升级新增，默认收紧；详见 runtime/script-sandbox spec）
+      sandbox:
+        # 是否启用隔离启动（-I + bootstrap.py 审计钩子）；关闭则退回旧直跑模式
+        enabled: true
+        # 联网域名白名单（逗号分隔，支持 *.example.com）；空 = 全部拦截
+        net-allowlist: ""
+        # 内存上限 MB（POSIX rlimit / Windows Job Object）
+        mem-limit-mb: 512
+        # CPU 时间上限秒
+        cpu-limit-sec: 30
+        # 全局并发脚本数上限
+        global-concurrency: 4
+        # 单用户并发脚本数上限
+        per-user-concurrency: 2
+        # 并发等待超时秒，超时返回失败
+        queue-wait-sec: 60
+  # 工作流执行（升级新增）
+  workflow:
+    # 图调度执行器线程池
+    executor:
+      # 核心线程数
+      core-pool-size: 8
+      # 最大线程数
+      max-pool-size: 32
+      # 队列容量
+      queue-capacity: 200
+      # 空闲线程存活秒数
+      keep-alive-seconds: 60
+      # 节点默认超时毫秒（0 = 不限制）
+      node-timeout-ms: 0
+      # 节点默认重试次数
+      node-retry: 0
+      # 节点默认重试间隔毫秒
+      node-retry-interval-ms: 1000
+  # 发布开放（升级新增）
+  publish:
+    # 是否启用发布审核（true = 发布需审核；false = 直接发布）
+    audit-enabled: false
+    # API 密钥每分钟调用上限（0 = 不限，密钥可覆盖）
+    rate-limit-pm: 0
+  # 智能体编排（升级新增）
+  agent:
+    # 智能体对话允许的最大工具调用轮数（升级后从 skill.python.max-tool-rounds 迁移）
+    max-tool-rounds: 5
   # 知识库（文档上传 → 解析 → 分片 → 检索注入）
   knowledge:
     # 文档存储根目录，每个知识库一个子目录（以 base_code 命名）

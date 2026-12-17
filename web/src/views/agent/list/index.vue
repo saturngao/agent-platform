@@ -37,12 +37,29 @@
             <div class="agent-desc">{{ a.prologue || a.systemPrompt || '暂无开场白' }}</div>
             <div class="agent-foot">
               <span>模型：{{ a.modelName || '默认模型' }}</span>
-              <span>{{ a.category || '未分类' }}</span>
+              <span>
+                <el-tag size="small" :type="a.mode === 'workflow' ? 'warning' : 'primary'">
+                  {{ a.mode === 'workflow' ? '工作流' : '对话' }}
+                </el-tag>
+                <el-tag v-if="a.mode !== 'workflow' && a.toolCount > 0" size="small" type="info" style="margin-left: 4px">
+                  {{ a.toolCount }} 个工具
+                </el-tag>
+              </span>
             </div>
+            <div v-if="a.mode === 'workflow'" class="agent-kb">工作流：{{ a.workflowName || a.workflowId }}</div>
             <div v-if="a.knowledgeNames" class="agent-kb">知识库：{{ a.knowledgeNames }}</div>
+            <div v-if="a.status === 1" class="agent-store-row">
+              <span>广场上架：</span>
+              <el-switch size="small" :model-value="a.storeListed !== 0" @change="v => toggleListed(a, v)" />
+            </div>
+            <div v-if="a.auditStatus === 'REJECTED'" class="agent-kb" style="color: #f56c6c">
+              审核驳回：{{ a.auditRejectReason || '原因未填写' }}
+            </div>
             <div class="agent-actions">
               <el-button size="small" type="primary" :icon="ChatDotRound" @click="goChat(a)">对话</el-button>
-              <el-button size="small" :icon="Promotion" @click="handlePublish(a)">发布</el-button>
+              <el-button size="small" :icon="Promotion" @click="handlePublish(a)">
+                {{ a.auditStatus === 'PENDING' ? '审核中' : '发布' }}
+              </el-button>
               <el-button size="small" :icon="Edit" @click="handleEdit(a)">编辑</el-button>
               <el-button size="small" type="danger" :icon="Delete" @click="handleDelete(a)">删除</el-button>
             </div>
@@ -159,10 +176,81 @@
             </el-form-item>
           </el-col>
           <el-col :span="24">
+            <el-form-item label="编排模式">
+              <el-radio-group v-model="form.mode">
+                <el-radio value="chat">单聊对话（chat）</el-radio>
+                <el-radio value="workflow">工作流编排（workflow）</el-radio>
+              </el-radio-group>
+              <div class="form-tip">
+                chat：智能体直接对话，可挂载工具（function calling）；workflow：每条消息作为入参运行关联工作流，输出即回复。
+              </div>
+            </el-form-item>
+          </el-col>
+          <el-col v-if="form.mode === 'workflow'" :span="24">
+            <el-form-item label="关联工作流" prop="workflowId">
+              <el-select v-model="form.workflowId" filterable placeholder="选择已发布的工作流" style="width: 100%">
+                <el-option v-for="w in workflowList" :key="w.defId" :label="w.defName" :value="w.defId" />
+              </el-select>
+              <div v-if="workflowList.length === 0" class="form-tip">
+                暂无已发布工作流：请到「工作流 → 流程设计」创建并发布后再关联。
+              </div>
+            </el-form-item>
+          </el-col>
+          <el-col v-else :span="24">
             <el-form-item label="启用工具">
-              <el-checkbox-group v-model="form.tools">
-                <el-checkbox v-for="t in toolOptions" :key="t" :value="t" :label="t" />
-              </el-checkbox-group>
+              <el-select
+                v-model="form.toolIds"
+                multiple
+                filterable
+                placeholder="从工具中心选择，模型可按需调用（function calling）"
+                style="width: 100%"
+              >
+                <el-option v-for="t in toolCenterList" :key="t.toolId" :label="t.toolName" :value="t.toolId">
+                  <span>{{ t.toolName }}</span>
+                  <span style="float: right; color: #909399; font-size: 12px">{{ toolTypeLabel(t.toolType) }}</span>
+                </el-option>
+              </el-select>
+              <div v-if="toolCenterList.length === 0" class="form-tip">
+                暂无可用工具：请到「工具中心」创建或导入 OpenAPI。
+              </div>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
+            <el-form-item label="会话变量">
+              <div style="width: 100%">
+                <el-table :data="form.variables" size="small" border>
+                  <el-table-column label="变量名" min-width="120">
+                    <template #default="{ row }">
+                      <el-input v-model="row.name" placeholder="如 topic" />
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="类型" width="110">
+                    <template #default="{ row }">
+                      <el-select v-model="row.type">
+                        <el-option label="string" value="string" />
+                        <el-option label="number" value="number" />
+                        <el-option label="boolean" value="boolean" />
+                      </el-select>
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="默认值" min-width="120">
+                    <template #default="{ row }">
+                      <el-input v-model="row.defaultValue" placeholder="可空" />
+                    </template>
+                  </el-table-column>
+                  <el-table-column label="操作" width="70">
+                    <template #default="{ $index }">
+                      <el-button link type="danger" size="small" @click="form.variables.splice($index, 1)">删除</el-button>
+                    </template>
+                  </el-table-column>
+                </el-table>
+                <el-button size="small" style="margin-top: 6px" :icon="Plus" @click="form.variables.push({ name: '', type: 'string', defaultValue: '' })">
+                  添加变量
+                </el-button>
+                <div class="form-tip">
+                  变量按会话持久化，提示词与工作流模板中用 <code v-pre>{{conv.inputs.变量名}}</code> 引用。
+                </div>
+              </div>
             </el-form-item>
           </el-col>
           <el-col :span="24">
@@ -186,9 +274,12 @@ import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
 import { Search, Refresh, Plus, Edit, Delete, Promotion, ChatDotRound } from '@element-plus/icons-vue'
 import { listAgents, addAgent, editAgent, delAgent, publishAgent } from '@/api/agent'
+import { setAgentListed } from '@/api/publish'
 import { modelOptions } from '@/api/llm'
 import { skillOptions, skillBinding } from '@/api/skill'
 import { knowledgeBaseOptions } from '@/api/knowledge'
+import { toolOptions as toolCenterOptions } from '@/api/tools'
+import { listDefs } from '@/api/workflow'
 
 const router = useRouter()
 const loading = ref(false)
@@ -200,8 +291,9 @@ const title = ref('')
 const modelList = ref([])
 const skillList = ref([])
 const knowledgeList = ref([])
+const toolCenterList = ref([])
+const workflowList = ref([])
 const formRef = ref()
-const toolOptions = ['datetime', 'calculator', 'search', 'websearch', 'worklog']
 
 const queryParams = reactive({ pageNum: 1, pageSize: 6, agentName: '', status: undefined })
 const defaultForm = () => ({
@@ -210,12 +302,15 @@ const defaultForm = () => ({
   agentKey: '',
   avatar: '🤖',
   category: '',
+  mode: 'chat',
+  workflowId: undefined,
   modelId: undefined,
   systemPrompt: '',
   prologue: '',
   temperature: 0.7,
   maxTokens: 2048,
-  tools: [],
+  toolIds: [],
+  variables: [],
   skillIds: [],
   knowledgeBaseIds: [],
   status: 1,
@@ -224,7 +319,13 @@ const defaultForm = () => ({
 const form = ref(defaultForm())
 const rules = {
   agentName: [{ required: true, message: '名称不能为空', trigger: 'blur' }],
-  agentKey: [{ required: true, message: '编码不能为空', trigger: 'blur' }]
+  agentKey: [{ required: true, message: '编码不能为空', trigger: 'blur' }],
+  workflowId: [{ required: true, message: 'workflow 模式必须关联工作流', trigger: 'change' }]
+}
+
+const TOOL_TYPE_LABELS = { BUILTIN: '内置', CUSTOM_HTTP: 'HTTP 插件', WORKFLOW: '工作流', SKILL_SCRIPT: '脚本' }
+function toolTypeLabel(t) {
+  return TOOL_TYPE_LABELS[t] || t
 }
 
 function statusLabel(s) {
@@ -275,6 +376,22 @@ function loadModelOptions() {
     .catch(() => {
       knowledgeList.value = []
     })
+  // 工具中心选项（启用状态）
+  toolCenterOptions()
+    .then((res) => {
+      toolCenterList.value = Array.isArray(res) ? res : []
+    })
+    .catch(() => {
+      toolCenterList.value = []
+    })
+  // 已发布工作流选项
+  listDefs({ pageNum: 1, pageSize: 100, status: 1 })
+    .then((res) => {
+      workflowList.value = res.rows || []
+    })
+    .catch(() => {
+      workflowList.value = []
+    })
   return modelOptions()
     .then((res) => {
       modelList.value = Array.isArray(res) ? res : []
@@ -306,7 +423,9 @@ function handleEdit(row) {
     ...defaultForm(),
     ...row,
     agentKey: row.agentCode || row.agentKey,
-    tools: row.tools || [],
+    mode: row.mode || 'chat',
+    toolIds: parseToolIds(row.toolsJson),
+    variables: parseVariables(row.variables),
     skillIds: row.skillIds || [],
     // 详情接口会回填数组；列表行数据没有时以详情为准
     knowledgeBaseIds: row.knowledgeBaseIds || []
@@ -317,11 +436,57 @@ function handleEdit(row) {
   // 行数据里可能没带 skillIds（如列表接口版本差异），这里以绑定接口为准再拉一次
   loadSkillBinding(row.agentId)
 }
+
+/**
+ * 解析 toolsJson → 工具ID数组（7.8：兼容三种形态）
+ * [1,2] / [{"type":"CUSTOM_HTTP","refId":1}] / ["tool_code"]（旧字符串编码）
+ */
+function parseToolIds(toolsJson) {
+  if (!toolsJson) return []
+  let arr
+  try {
+    arr = JSON.parse(toolsJson)
+  } catch (e) {
+    return []
+  }
+  if (!Array.isArray(arr)) return []
+  const ids = []
+  for (const item of arr) {
+    if (typeof item === 'number') ids.push(item)
+    else if (item && typeof item === 'object' && typeof item.refId === 'number') ids.push(item.refId)
+    else if (typeof item === 'string') {
+      // 旧编码形态：在工具中心选项里反查 toolId
+      const found = toolCenterList.value.find((t) => t.toolCode === item)
+      if (found) ids.push(found.toolId)
+    }
+  }
+  return ids
+}
+
+/** variables JSON 字符串 → 表格数组 */
+function parseVariables(raw) {
+  if (!raw) return []
+  try {
+    const arr = JSON.parse(raw)
+    return Array.isArray(arr) ? arr.filter((v) => v && v.name) : []
+  } catch (e) {
+    return []
+  }
+}
+
 function submitForm() {
   formRef.value.validate((valid) => {
     if (!valid) return
     submitting.value = true
-    const api = form.value.agentId ? editAgent(form.value) : addAgent(form.value)
+    // 结构化 tools_json：[{toolId}]（后端 resolveForAgent 兼容数字数组形态）
+    const payload = { ...form.value }
+    payload.toolsJson = JSON.stringify((form.value.toolIds || []).filter((id) => id != null))
+    payload.variables = JSON.stringify((form.value.variables || []).filter((v) => v && v.name))
+    // chat 模式清空工作流绑定，避免残留误导发布校验
+    if (payload.mode !== 'workflow') payload.workflowId = null
+    delete payload.toolIds
+    delete payload.tools
+    const api = form.value.agentId ? editAgent(payload) : addAgent(payload)
     api
       .then(() => {
         ElMessage.success('操作成功')
@@ -335,8 +500,14 @@ function submitForm() {
 }
 function handlePublish(row) {
   publishAgent(row.agentId).then(() => {
-    ElMessage.success('发布成功')
+    ElMessage.success(row.auditStatus === 'PENDING' ? '已提交审核' : '发布成功')
     fetchList()
+  })
+}
+function toggleListed(row, on) {
+  setAgentListed(row.agentId, on).then(() => {
+    row.storeListed = on ? 1 : 0
+    ElMessage.success(on ? '已上架应用广场' : '已从广场下架（API 调用不受影响）')
   })
 }
 function handleDelete(row) {
@@ -418,6 +589,14 @@ onMounted(() => {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+.agent-store-row {
+  margin-top: 6px;
+  font-size: 12px;
+  color: #909399;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
 .agent-actions {
   display: flex;

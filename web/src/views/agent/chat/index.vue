@@ -35,8 +35,35 @@
           </div>
           <div v-for="m in messages" :key="m.msgId" class="msg-row" :class="m.role === 'user' ? 'me' : ''">
             <div class="msg-avatar">{{ m.role === 'user' ? '我' : agent.avatar || '🤖' }}</div>
-            <div class="msg-bubble" :class="m.role === 'user' ? 'user' : 'assistant'">
-              <div v-if="m.role === 'assistant'" class="md-body" v-html="renderMd(m.content)"></div>
+            <div class="msg-bubble" :class="bubbleClass(m)">
+              <template v-if="m.role === 'assistant'">
+                <!-- 工作流模式：问题气泡（❓ 前缀约定） -->
+                <div v-if="isQuestion(m)" class="question-tag">
+                  <el-icon :size="12"><QuestionFilled /></el-icon>
+                  工作流提问 · 回复以继续流程
+                </div>
+                <div class="md-body" v-html="renderMd(displayContent(m))"></div>
+                <!-- 工具调用过程折叠卡片（名称/入参/结果摘要/耗时） -->
+                <el-collapse v-if="toolCards(m).length" class="tool-collapse">
+                  <el-collapse-item>
+                    <template #title>
+                      <span class="tool-title">🔧 工具调用（{{ toolCards(m).length }} 次）</span>
+                    </template>
+                    <div v-for="(t, i) in toolCards(m)" :key="i" class="tool-card">
+                      <div class="tool-line">
+                        <span class="tool-name">{{ t.name || t.tool }}</span>
+                        <el-tag v-if="t.running" size="small" type="warning">运行中</el-tag>
+                        <el-tag v-else-if="t.success === false" size="small" type="danger">失败</el-tag>
+                        <el-tag v-else-if="t.success === true" size="small" type="success">成功</el-tag>
+                        <span v-if="t.costMs != null" class="tool-cost">{{ t.costMs }}ms</span>
+                      </div>
+                      <div v-if="t.args && t.args !== '{}'" class="tool-args">入参：{{ t.args }}</div>
+                      <div v-if="t.result" class="tool-result">结果：{{ t.result }}<span v-if="t.truncated" class="tool-trunc">（已截断）</span></div>
+                      <div v-if="t.error" class="tool-error">错误：{{ t.error }}</div>
+                    </div>
+                  </el-collapse-item>
+                </el-collapse>
+              </template>
               <div v-else class="plain-text">{{ m.content }}</div>
               <div v-if="m.status === 1" class="msg-error">调用失败：{{ m.errorMsg }}</div>
               <div v-if="m.role === 'assistant' && m.tokens" class="msg-meta">{{ m.modelName }} · {{ m.tokens }} tokens · {{ m.costMs }}ms</div>
@@ -73,7 +100,7 @@
 import { ref, reactive, onMounted, nextTick } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { Plus, Delete, Promotion } from '@element-plus/icons-vue'
+import { Plus, Delete, Promotion, QuestionFilled } from '@element-plus/icons-vue'
 import MarkdownIt from 'markdown-it'
 import hljs from 'highlight.js'
 import { getAgent, listConversations, listMessages, delConversation } from '@/api/agent'
@@ -176,6 +203,76 @@ function clearInput() {
   inputText.value = ''
 }
 
+// ====================== 工具卡片 / 问题气泡（11.13） ======================
+
+/** 问题气泡判定：❓ 前缀约定（WorkflowModeRunner 人工介入回复写入） */
+function isQuestion(m) {
+  return m.role === 'assistant' && typeof m.content === 'string' && m.content.startsWith('❓')
+}
+
+function displayContent(m) {
+  return isQuestion(m) ? m.content.replace(/^❓\s*/, '') : m.content
+}
+
+function bubbleClass(m) {
+  if (m.role === 'user') return 'user'
+  return isQuestion(m) ? 'assistant question' : 'assistant'
+}
+
+function parseJsonArr(text) {
+  if (!text) return []
+  try {
+    const v = typeof text === 'string' ? JSON.parse(text) : text
+    return Array.isArray(v) ? v : []
+  } catch (e) {
+    return []
+  }
+}
+
+/** 消息的工具调用卡片（实时流事件 or 历史 tool_calls_json + tool_results_json） */
+function toolCards(m) {
+  if (Array.isArray(m.toolCalls) && m.toolCalls.length) return m.toolCalls
+  if (m.toolCardsList) return m.toolCardsList
+  const calls = parseJsonArr(m.toolCallsJson)
+  const results = parseJsonArr(m.toolResultsJson)
+  m.toolCardsList = calls.map((c, i) => {
+    const r = results[i] || {}
+    return {
+      name: c.name,
+      args: c.args,
+      costMs: r.costMs != null ? r.costMs : c.costMs,
+      success: r.success,
+      result: r.result,
+      error: r.errorMsg,
+      truncated: r.truncated
+    }
+  })
+  return m.toolCardsList
+}
+
+/** 流式工具事件（7.7 协议）：tool_start / tool_end -> 实时卡片 */
+function handleToolEvent(aiMsg, ev) {
+  if (!Array.isArray(aiMsg.toolCalls)) aiMsg.toolCalls = []
+  if (ev.type === 'tool_start') {
+    aiMsg.toolCalls.push({ tool: ev.tool, name: ev.tool, args: ev.args, running: true })
+  } else if (ev.type === 'tool_end') {
+    for (let i = aiMsg.toolCalls.length - 1; i >= 0; i--) {
+      const t = aiMsg.toolCalls[i]
+      if (t.running && (t.name === ev.tool || t.tool === ev.tool)) {
+        t.running = false
+        t.success = ev.success
+        t.result = ev.result
+        t.error = ev.error
+        t.costMs = ev.costMs
+        t.truncated = ev.truncated
+        break
+      }
+    }
+  }
+}
+
+// ====================== 发送 ======================
+
 function send() {
   const content = inputText.value.trim()
   if (!content || sending.value) return
@@ -184,16 +281,24 @@ function send() {
 
   // 先把用户消息渲染出来
   messages.value.push({ msgId: 'tmp_' + Date.now(), role: 'user', content, status: 0 })
-  const aiMsg = { msgId: 'ai_' + Date.now(), role: 'assistant', content: '', status: 0, modelName: '', tokens: 0, costMs: 0 }
+  const aiMsg = { msgId: 'ai_' + Date.now(), role: 'assistant', content: '', status: 0, modelName: '', tokens: 0, costMs: 0, toolCalls: [] }
   messages.value.push(aiMsg)
   scrollBottom()
 
   const payload = { agentId, conversationId: currentConvId.value, content, stream: false }
   fetchStream(
     payload,
-    (chunk) => {
-      aiMsg.content += chunk
-      scrollBottom()
+    (chunk, event) => {
+      // 流式事件协议（7.7 / 11.13）：工具阶段推 tool_start / tool_end，最终答案推 text_delta
+      if (event) {
+        handleToolEvent(aiMsg, event)
+        scrollBottom()
+        return
+      }
+      if (chunk) {
+        aiMsg.content += chunk
+        scrollBottom()
+      }
     },
     () => {
       sending.value = false
@@ -356,6 +461,79 @@ onMounted(() => {
   background: #fff;
   color: #303133;
   border: 1px solid #ebeef5;
+}
+.msg-bubble.question {
+  border-color: #e6a23c;
+  background: #fdf6ec;
+}
+.question-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  color: #b88230;
+  background: #faecd8;
+  border-radius: 3px;
+  padding: 1px 6px;
+  margin-bottom: 6px;
+}
+.tool-collapse {
+  margin-top: 8px;
+  border: none;
+}
+.tool-collapse :deep(.el-collapse-item__header) {
+  background: transparent;
+  border-bottom: none;
+  height: 28px;
+  line-height: 28px;
+}
+.tool-collapse :deep(.el-collapse-item__wrap) {
+  background: transparent;
+  border-bottom: none;
+}
+.tool-collapse :deep(.el-collapse-item__content) {
+  padding-bottom: 0;
+}
+.tool-title {
+  font-size: 12px;
+  color: #409eff;
+}
+.tool-card {
+  border: 1px dashed #dcdfe6;
+  border-radius: 6px;
+  padding: 6px 8px;
+  margin-bottom: 6px;
+  font-size: 12px;
+}
+.tool-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.tool-name {
+  font-family: Consolas, Monaco, monospace;
+  color: #303133;
+  font-weight: 600;
+}
+.tool-cost {
+  color: #909399;
+  margin-left: auto;
+}
+.tool-args,
+.tool-result,
+.tool-error {
+  margin-top: 4px;
+  color: #606266;
+  word-break: break-all;
+  white-space: pre-wrap;
+  max-height: 120px;
+  overflow: auto;
+}
+.tool-error {
+  color: #f56c6c;
+}
+.tool-trunc {
+  color: #909399;
 }
 .plain-text {
   white-space: pre-wrap;

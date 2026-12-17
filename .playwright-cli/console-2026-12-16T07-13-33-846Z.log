@@ -1,0 +1,2282 @@
+[     222ms] [ERROR] Failed to load resource: the server responded with a status of 404 (Not Found) @ http://localhost:5173/favicon.ico:0
+[    7170ms] [WARNING] [Vue warn]: Invalid prop: type check failed for prop "selectionKeyCode". Expected Boolean | Null, got Array  
+  at <VueFlow nodes= [] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< null > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18064ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_31907_1" key="start_31907_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18092ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_31907_1" key="start_31907_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18093ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_31907_1" key="start_31907_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18345ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18348ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_31907_1" key="start_31907_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18386ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_31907_1" key="start_31907_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18399ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18401ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18655ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_32499_3" key="http_32499_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18685ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18695ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18706ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_32499_3" key="http_32499_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18706ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_32499_3" key="http_32499_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18960ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18962ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_32499_3" key="http_32499_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18964ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18965ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_32499_3" key="http_32499_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18985ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18986ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   18994ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19001ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19019ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19034ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19037ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19044ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19047ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19053ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19060ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19062ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19069ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19076ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19079ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19084ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19088ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19095ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19099ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19433ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="condition_33277_4" key="condition_33277_4" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19453ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19463ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_32188_2" key="llm_32188_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19471ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="condition_33277_4" key="condition_33277_4" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   19472ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="condition_33277_4" key="condition_33277_4" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   29295ms] [WARNING] [Vue warn]: Invalid prop: type check failed for prop "selectionKeyCode". Expected Boolean | Null, got Array  
+  at <VueFlow nodes= [] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   30573ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_44417_1" key="start_44417_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   30603ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_44417_1" key="start_44417_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   30605ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_44417_1" key="start_44417_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   30841ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   30844ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_44417_1" key="start_44417_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   30896ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_44417_1" key="start_44417_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   30907ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   30907ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31138ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_44983_3" key="http_44983_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31162ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31166ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31177ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_44983_3" key="http_44983_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31178ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_44983_3" key="http_44983_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31417ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31419ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_44983_3" key="http_44983_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31420ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31420ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_44983_3" key="http_44983_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31435ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31436ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31443ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31451ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31459ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31468ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31470ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31476ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31478ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31484ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31486ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31493ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31496ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31502ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31510ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31512ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31516ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31849ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="condition_45694_4" key="condition_45694_4" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31861ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31865ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_44685_2" key="llm_44685_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31872ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="condition_45694_4" key="condition_45694_4" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   31873ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="condition_45694_4" key="condition_45694_4" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   39634ms] [WARNING] [Vue warn]: Invalid prop: type check failed for prop "selectionKeyCode". Expected Boolean | Null, got Array  
+  at <VueFlow nodes= [] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< undefined > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   40901ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_54744_1" key="start_54744_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   40924ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_54744_1" key="start_54744_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   40925ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_54744_1" key="start_54744_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41163ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41165ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_54744_1" key="start_54744_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41199ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="start_54744_1" key="start_54744_1" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41214ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41214ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41470ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_55313_3" key="http_55313_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41496ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41499ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41511ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_55313_3" key="http_55313_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41512ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_55313_3" key="http_55313_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41768ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41769ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_55313_3" key="http_55313_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41769ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41770ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="http_55313_3" key="http_55313_3" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41784ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41785ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41801ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41809ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41817ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41825ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41828ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41834ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41837ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41842ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41845ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41851ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41854ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41859ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41862ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   41866ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   42222ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="condition_56065_4" key="condition_56065_4" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   42245ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   42248ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="llm_55008_2" key="llm_55008_2" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   42257ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="condition_56065_4" key="condition_56065_4" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527
+[   42258ms] [WARNING] [Vue warn]: Vue received a Component that was made a reactive object. This can lead to unnecessary performance overhead and should be avoided by marking the component with `markRaw` or using `shallowRef` instead of `ref`. 
+Component that was made reactive:  {name: DesignerNode, props: Object, setup: } 
+  at <Node id="condition_56065_4" key="condition_56065_4" resize-observer= ResizeObserver > 
+  at <Nodes> 
+  at <Transform> 
+  at <Pane is-selecting=false selection-key-pressed=false class="draggable" > 
+  at <Viewport> 
+  at <VueFlow nodes= [Object, Object, Object, Object] edges= [] node-types= {designerNode: Object}  ... > 
+  at <Canvas> 
+  at <ElCard shadow="never" class="page-card" body-style= {padding: 0} > 
+  at <WorkflowDesignerV2 onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > key="/workflow/designer" > 
+  at <KeepAlive max=20 > 
+  at <BaseTransition mode="out-in" appear=false persisted=false  ... > 
+  at <Transition name="fade-transform" mode="out-in" > 
+  at <RouterView> 
+  at <AppMain> 
+  at <Index onVnodeUnmounted=fn<onVnodeUnmounted> ref=Ref< Proxy(Object) > > 
+  at <RouterView> 
+  at <App> @ http://localhost:5173/node_modules/.vite/deps/chunk-544CHW4L.js?v=3371dbdc:1527

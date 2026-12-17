@@ -246,14 +246,29 @@ public class SkillServiceImpl extends ServiceImpl<SkillMapper, Skill> implements
 
     @Override
     public String buildSkillPrompt(String bizType, Long bizId) {
-        List<Skill> skills = selectByBiz(bizType, bizId);
+        List<Long> skillIds;
+        try {
+            List<Long> bound = bindingMapper.selectSkillIdsByBiz(bizType, bizId);
+            skillIds = bound == null ? new ArrayList<>() : bound;
+        } catch (Exception e) {
+            log.warn("查询技能绑定失败 {} {}: {}", bizType, bizId, e.getMessage());
+            return "";
+        }
+        return buildSkillPromptByIds(skillIds);
+    }
+
+    @Override
+    public String buildSkillPromptByIds(List<Long> skillIds) {
+        if (skillIds == null || skillIds.isEmpty()) {
+            return "";
+        }
+        List<Skill> skills = baseMapper.selectBatchIds(skillIds);
         if (skills == null || skills.isEmpty()) {
             return "";
         }
         StringBuilder sb = new StringBuilder();
         sb.append("\n\n# 可用技能\n");
         sb.append("以下是你可以使用的技能，当任务匹配某个技能的适用场景时，请严格按该技能的要求输出：\n\n");
-        List<Long> skillIds = new ArrayList<>();
         for (Skill s : skills) {
             sb.append("## 技能：").append(s.getSkillName()).append("\n");
             if (StrUtil.isNotBlank(s.getSummary())) {
@@ -262,14 +277,13 @@ public class SkillServiceImpl extends ServiceImpl<SkillMapper, Skill> implements
             if (StrUtil.isNotBlank(s.getContent())) {
                 sb.append(s.getContent()).append("\n\n");
             }
-            if (s.getSkillId() != null) {
-                skillIds.add(s.getSkillId());
-            }
         }
         sb.append("# 技能使用说明结束\n");
         // 技能若挂载了可执行脚本，追加工具清单，让模型知道有哪些脚本可以真实调用
         try {
-            String toolPrompt = scriptService.buildToolPrompt(skillIds);
+            List<Long> ids = skills.stream().map(Skill::getSkillId)
+                    .filter(java.util.Objects::nonNull).collect(Collectors.toList());
+            String toolPrompt = scriptService.buildToolPrompt(ids);
             if (StrUtil.isNotBlank(toolPrompt)) {
                 sb.append(toolPrompt);
             }

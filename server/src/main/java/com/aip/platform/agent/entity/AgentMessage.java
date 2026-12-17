@@ -44,6 +44,12 @@ public class AgentMessage implements Serializable {
     /** 消息正文 */
     private String content;
 
+    /** 本轮工具调用记录 JSON（assistant 发起的 tool_calls） */
+    private String toolCallsJson;
+
+    /** 本轮工具执行结果 JSON */
+    private String toolResultsJson;
+
     /** 消耗 token */
     private Integer tokens;
 

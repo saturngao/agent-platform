@@ -39,6 +39,14 @@ public class AgentConversation implements Serializable {
     /** 上下文摘要 */
     private String summary;
 
+    /** 会话变量 JSON（conv.inputs.<name>） */
+    private String variablesJson;
+
+    /** 会话模式：继承智能体编排模式 chat/workflow */
+    public static final String MODE_CHAT = "chat";
+    public static final String MODE_WORKFLOW = "workflow";
+    private String mode;
+
     /** 消息条数 */
     private Integer messageCount;
 

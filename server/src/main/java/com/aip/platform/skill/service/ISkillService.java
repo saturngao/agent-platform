@@ -56,4 +56,10 @@ public interface ISkillService {
      * 没有挂载任何技能时返回空字符串，调用方直接拼接即可。
      */
     String buildSkillPrompt(String bizType, Long bizId);
+
+    /**
+     * 按技能ID列表拼装提示词（版本快照场景：技能绑定已冻结在快照里，
+     * 不再回查 skill_binding，草稿改动不影响线上行为）。
+     */
+    String buildSkillPromptByIds(List<Long> skillIds);
 }

@@ -1,0 +1,23 @@
+- generic [ref=e3]:
+  - generic [ref=e8]:
+    - generic [ref=e9]:
+      - generic [ref=e10]: AI Workflow
+      - heading "AI 工作流与智能体平台" [level=2] [ref=e15]
+      - paragraph [ref=e16]: 可视化编排工作流 · 统一管理大模型 · 快速构建智能体
+      - list [ref=e17]:
+        - listitem [ref=e18]: 流程节点拖拽编排，一键发布执行
+        - listitem [ref=e19]: 多模型接入与调用审计
+        - listitem [ref=e20]: 智能体会话、工具与知识库管理
+    - generic [ref=e21]:
+      - heading "账号登录" [level=3] [ref=e22]
+      - paragraph [ref=e23]: 请使用管理员账号登录后台
+      - generic [ref=e24]:
+        - textbox "请输入账号" [ref=e33]
+        - textbox "请输入密码" [ref=e43]
+        - generic [ref=e45] [cursor=pointer]:
+          - generic [ref=e46]:
+            - checkbox "记住我"
+          - generic [ref=e48]: 记住我
+        - button "登 录" [ref=e49] [cursor=pointer]
+        - generic [ref=e51]: 默认账号：admin / admin123（以后端实际账号为准）
+  - generic [ref=e52]: © 2026 AI 工作流与智能体平台 · 管理后台

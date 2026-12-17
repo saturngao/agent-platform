@@ -48,6 +48,12 @@ public class LlmClient {
     private static final String CHAT_PATH = "/chat/completions";
     private static final int MAX_BODY_LOG = 4000;
 
+    /**
+     * 流式工具调用结果标记（5.3）：带 tools 的流式调用若累积到 tool_calls，
+     * 最后一个 chunk 以本标记为前缀携带完整 JSON（Agent 循环据此区分文本与工具调用）。
+     */
+    public static final String TOOL_CALLS_MARKER = "[TOOL_CALLS]";
+
     private static final ExecutorService POOL = Executors.newCachedThreadPool();
 
     private static final HttpClient HTTP_CLIENT = HttpClient.newBuilder()
@@ -92,13 +98,24 @@ public class LlmClient {
     /** 多轮对话，可覆盖参数 */
     public LlmResponse chat(LlmModel model, List<LlmMessage> messages,
                             Double temperature, Integer maxTokens, String bizType, String bizId) {
+        return chat(model, messages, null, temperature, maxTokens, bizType, bizId);
+    }
+
+    /**
+     * 多轮对话 + function calling（5.2，tool-calling spec: Standard function calling）
+     *
+     * <p>请求写入 OpenAI 标准 {@code tools} 数组；响应解析 {@code choices[0].message.tool_calls}
+     * 与 {@code finish_reason}。工具列表为 null/空时行为与普通 chat 完全一致。</p>
+     */
+    public LlmResponse chat(LlmModel model, List<LlmMessage> messages, List<ToolSpec> tools,
+                            Double temperature, Integer maxTokens, String bizType, String bizId) {
         long start = System.currentTimeMillis();
         String endpoint;
         String requestJson;
         try {
             validateModel(model);
             endpoint = resolveEndpoint(model);
-            requestJson = buildRequestBody(model, messages, temperature, maxTokens, false);
+            requestJson = buildRequestBody(model, messages, tools, temperature, maxTokens, false);
         } catch (Exception e) {
             recordLog(model, null, null, null, null, (int) (System.currentTimeMillis() - start),
                     1, truncate(e.getMessage()), bizType, bizId);
@@ -142,15 +159,28 @@ public class LlmClient {
 
     public Flux<String> stream(LlmModel model, List<LlmMessage> messages,
                                Double temperature, Integer maxTokens, String bizType, String bizId) {
+        return stream(model, messages, null, temperature, maxTokens, bizType, bizId);
+    }
+
+    /**
+     * 流式对话 + function calling（5.3，design D5：流式工具调用）
+     *
+     * <p>带 tools 时 delta.tool_calls 需按 index 累积分片 arguments
+     * （{@link ToolCallAccumulator}）；流结束若存在 tool_calls，最终 chunk 发送
+     * {@link #TOOL_CALLS_MARKER} 前缀的完整 JSON（Agent 循环解析），不再输出文本。</p>
+     */
+    public Flux<String> stream(LlmModel model, List<LlmMessage> messages, List<ToolSpec> tools,
+                               Double temperature, Integer maxTokens, String bizType, String bizId) {
         return Flux.create((FluxSink<String> sink) -> {
             long start = System.currentTimeMillis();
             String requestJson = null;
             StringBuilder full = new StringBuilder();
             AtomicInteger chunks = new AtomicInteger();
+            ToolCallAccumulator toolAccumulator = new ToolCallAccumulator();
             try {
                 validateModel(model);
                 String endpoint = resolveEndpoint(model);
-                requestJson = buildRequestBody(model, messages, temperature, maxTokens, true);
+                requestJson = buildRequestBody(model, messages, tools, temperature, maxTokens, true);
                 HttpRequest request = buildRequest(endpoint, model, requestJson, timeoutOf(model));
 
                 HttpResponse<InputStream> response =
@@ -176,6 +206,11 @@ public class LlmClient {
                         if ("[DONE]".equals(data)) {
                             break;
                         }
+                        // 工具调用分片累积（不外发文本）
+                        if (tools != null && !tools.isEmpty()
+                                && toolAccumulator.accept(data, objectMapper)) {
+                            continue;
+                        }
                         String delta = extractDelta(data);
                         if (delta != null && !delta.isEmpty()) {
                             full.append(delta);
@@ -184,8 +219,18 @@ public class LlmClient {
                         }
                     }
                 }
+                // 流结束：存在 tool_calls → 输出标记 + 完整 JSON（文本不再发）
+                List<LlmToolCall> toolCalls = toolAccumulator.complete();
+                if (toolCalls != null && !toolCalls.isEmpty()) {
+                    String payload = TOOL_CALLS_MARKER
+                            + objectMapper.writeValueAsString(toolCalls);
+                    sink.next(payload);
+                }
                 int cost = (int) (System.currentTimeMillis() - start);
-                recordLog(model, requestJson, full.toString(), null, null, cost, 0, null, bizType, bizId);
+                recordLog(model, requestJson, full.length() == 0 && toolCalls == null
+                        ? null : (toolCalls != null && !toolCalls.isEmpty()
+                        ? "tool_calls:" + toolCalls : full.toString()),
+                        null, null, cost, 0, null, bizType, bizId);
                 sink.complete();
             } catch (Exception e) {
                 int cost = (int) (System.currentTimeMillis() - start);
@@ -257,6 +302,12 @@ public class LlmClient {
 
     private String buildRequestBody(LlmModel model, List<LlmMessage> messages,
                                     Double temperature, Integer maxTokens, boolean stream) {
+        return buildRequestBody(model, messages, null, temperature, maxTokens, stream);
+    }
+
+    /** 请求体构造（5.1/5.2：多模态 content、assistant.tool_calls 回灌、tool 消息、tools 数组） */
+    private String buildRequestBody(LlmModel model, List<LlmMessage> messages, List<ToolSpec> tools,
+                                    Double temperature, Integer maxTokens, boolean stream) {
         ObjectNode body = objectMapper.createObjectNode();
         body.put("model", modelIdName(model));
         ArrayNode arr = body.putArray("messages");
@@ -266,9 +317,30 @@ public class LlmClient {
         for (LlmMessage m : messages) {
             ObjectNode node = arr.addObject();
             node.put("role", m.getRole());
-            node.put("content", m.getContent() == null ? "" : m.getContent());
-            if (!mentionJson && m.getContent() != null
-                    && m.getContent().toLowerCase().contains("json")) {
+            // content 两种形态：字符串照旧；List（多模态分片）原样序列化（tool 结果恒为字符串）
+            if (m.getContent() instanceof List<?> parts) {
+                node.set("content", objectMapper.valueToTree(parts));
+            } else {
+                node.put("content", m.getContent() == null ? "" : String.valueOf(m.getContent()));
+            }
+            // assistant 消息携带 tool_calls：OpenAI 回灌协议
+            if (m.getToolCalls() != null && !m.getToolCalls().isEmpty()) {
+                ArrayNode calls = node.putArray("tool_calls");
+                for (LlmToolCall call : m.getToolCalls()) {
+                    ObjectNode callNode = calls.addObject();
+                    callNode.put("id", call.getId() == null ? "" : call.getId());
+                    callNode.put("type", LlmToolCall.TYPE_FUNCTION);
+                    ObjectNode fn = callNode.putObject("function");
+                    fn.put("name", call.getName() == null ? "" : call.getName());
+                    fn.put("arguments", call.getArguments() == null ? "" : call.getArguments());
+                }
+            }
+            // tool 消息：tool_call_id
+            if (LlmMessage.ROLE_TOOL.equals(m.getRole()) && StrUtil.isNotBlank(m.getToolCallId())) {
+                node.put("tool_call_id", m.getToolCallId());
+            }
+            if (!mentionJson && m.getContent() instanceof String text
+                    && text.toLowerCase().contains("json")) {
                 mentionJson = true;
             }
         }
@@ -280,6 +352,27 @@ public class LlmClient {
                 : (model.getMaxTokens() != null ? model.getMaxTokens() : 2048);
         body.put("max_tokens", Math.max(1, max));
         body.put("stream", stream);
+        // function calling：tools 数组（OpenAI 标准）+ tool_choice 自动
+        if (tools != null && !tools.isEmpty()) {
+            ArrayNode toolsNode = body.putArray("tools");
+            for (ToolSpec tool : tools) {
+                ObjectNode toolNode = toolsNode.addObject();
+                toolNode.put("type", LlmToolCall.TYPE_FUNCTION);
+                ObjectNode fn = toolNode.putObject("function");
+                fn.put("name", tool.getName());
+                fn.put("description", tool.getDescription() == null ? "" : tool.getDescription());
+                if (StrUtil.isNotBlank(tool.getParametersJson())) {
+                    try {
+                        fn.set("parameters", objectMapper.readTree(tool.getParametersJson()));
+                    } catch (Exception e) {
+                        // Schema 非法：降级为空对象（不阻断请求）
+                        fn.putObject("parameters");
+                    }
+                } else {
+                    fn.putObject("parameters");
+                }
+            }
+        }
         // 仅当模型支持 JSON 输出且提示词中确实提到 json 时才开启，避免上游 400
         if (!stream && mentionJson && model.getSupportJson() != null && model.getSupportJson() == 1) {
             ObjectNode fmt = body.putObject("response_format");
@@ -331,6 +424,26 @@ public class LlmClient {
             JsonNode usage = root.path("usage");
             LlmResponse resp = LlmResponse.ok(content);
             resp.setModelName(root.path("model").asText(null));
+            // 5.2：finish_reason + tool_calls 解析
+            JsonNode finishReason = first.path("finish_reason");
+            if (finishReason.isTextual()) {
+                resp.setFinishReason(finishReason.asText());
+            }
+            JsonNode toolCallsNode = message.path("tool_calls");
+            if (toolCallsNode.isArray() && !toolCallsNode.isEmpty()) {
+                List<LlmToolCall> toolCalls = new java.util.ArrayList<>(toolCallsNode.size());
+                for (JsonNode callNode : toolCallsNode) {
+                    String id = callNode.path("id").asText(null);
+                    JsonNode fn = callNode.path("function");
+                    String name = fn.path("name").asText(null);
+                    String arguments = fn.path("arguments").asText("");
+                    toolCalls.add(LlmToolCall.of(id, name, arguments));
+                }
+                resp.setToolCalls(toolCalls);
+                if (resp.getFinishReason() == null) {
+                    resp.setFinishReason("tool_calls");
+                }
+            }
             if (usage.isObject()) {
                 resp.setPromptTokens(usage.path("prompt_tokens").asInt(0));
                 resp.setCompletionTokens(usage.path("completion_tokens").asInt(0));
