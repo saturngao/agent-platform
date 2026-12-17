@@ -5,17 +5,11 @@ import com.aip.platform.common.PageQuery;
 import com.aip.platform.common.PageResult;
 import com.aip.platform.common.R;
 import com.aip.platform.workflow.entity.WfDefinition;
+import com.aip.platform.workflow.entity.WfDefinitionVersion;
 import com.aip.platform.workflow.service.IWfDefinitionService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestMapping;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -74,18 +68,63 @@ public class WfDefinitionController {
         return R.ok();
     }
 
-    /** 发布流程 */
+    /** 发布流程（body 可带 changeLog 变更说明） */
     @PreAuthorize("@permissionChecker.has('workflow:def:publish')")
     @PutMapping("/publish")
     public R<Void> publish(@RequestBody WfDefinition def) {
         if (def == null || def.getDefId() == null) {
             return R.fail("流程定义ID不能为空");
         }
-        definitionService.publish(def.getDefId());
+        definitionService.publish(def.getDefId(), def.getChangeLog());
         return R.ok();
     }
 
-    /** 试运行流程：body {defId, params:{}} */
+    /** 下线流程：清空 published_version，保留历史快照 */
+    @PreAuthorize("@permissionChecker.has('workflow:def:publish')")
+    @PutMapping("/unpublish/{defId}")
+    public R<Void> unpublish(@PathVariable("defId") Long defId) {
+        definitionService.unpublish(defId);
+        return R.ok();
+    }
+
+    /** 广场上架开关（app-store spec：下架不出现在广场，API 调用不受影响） */
+    @PreAuthorize("@permissionChecker.has('workflow:def:edit')")
+    @PutMapping("/store-listed/{defId}")
+    public R<Void> storeListed(@PathVariable("defId") Long defId,
+                               @RequestParam("on") Integer on) {
+        WfDefinition patch = new WfDefinition();
+        patch.setDefId(defId);
+        patch.setStoreListed(on != null && on == 1 ? 1 : 0);
+        definitionService.updateDefinition(patch);
+        return R.ok();
+    }
+
+    /** 版本历史（按版本号倒序） */
+    @PreAuthorize("@permissionChecker.has('workflow:def:list')")
+    @GetMapping("/{defId}/versions")
+    public R<List<WfDefinitionVersion>> versions(@PathVariable("defId") Long defId) {
+        return R.ok(definitionService.selectVersions(defId));
+    }
+
+    /** 查看指定版本快照 */
+    @PreAuthorize("@permissionChecker.has('workflow:def:list')")
+    @GetMapping("/{defId}/versions/{version}")
+    public R<WfDefinitionVersion> versionDetail(@PathVariable("defId") Long defId,
+                                                @PathVariable("version") Integer version) {
+        return R.ok(definitionService.selectVersion(defId, version));
+    }
+
+    /** 回滚：快照内容写回主表草稿，不改 published_version */
+    @PreAuthorize("@permissionChecker.has('workflow:def:edit')")
+    @PostMapping("/{defId}/versions/{version}/rollback")
+    public R<Void> rollback(@PathVariable("defId") Long defId,
+                            @PathVariable("version") Integer version) {
+        definitionService.rollback(defId, version);
+        return R.ok();
+    }
+
+    /** 试运行流程：body {defId, params, draft, startNodeId, singleNode}（设计器试运行传 draft=true；
+     *  startNodeId=从该节点开始运行；startNodeId+singleNode=true=单节点调试） */
     @PreAuthorize("@permissionChecker.has('workflow:def:run')")
     @PostMapping("/run")
     public R<Map<String, Object>> run(@RequestBody(required = false) Map<String, Object> body) {
@@ -103,7 +142,35 @@ public class WfDefinitionController {
                 params.put(String.valueOf(entry.getKey()), entry.getValue());
             }
         }
-        return R.ok(definitionService.execute(defId, params));
+        boolean draft = Boolean.parseBoolean(String.valueOf(body.getOrDefault("draft", "false")));
+        String startNodeId = body.get("startNodeId") == null ? null : String.valueOf(body.get("startNodeId")).trim();
+        boolean singleNode = Boolean.parseBoolean(String.valueOf(body.getOrDefault("singleNode", "false")));
+        return R.ok(definitionService.execute(defId, params, draft, startNodeId, singleNode));
+    }
+
+    /** 异步运行（11.10 实时可视化）：body 同 run；立即返回 {instanceId}，
+     *  前端订阅 GET /api/workflow/inst/{instanceId}/events 获取节点状态推送 */
+    @PreAuthorize("@permissionChecker.has('workflow:def:run')")
+    @PostMapping("/run-async")
+    public R<Map<String, Object>> runAsync(@RequestBody(required = false) Map<String, Object> body) {
+        if (body == null || body.isEmpty()) {
+            return R.fail("请求参数不能为空");
+        }
+        Long defId = toLong(body.get("defId"));
+        if (defId == null) {
+            return R.fail("流程定义ID不能为空");
+        }
+        Map<String, Object> params = new LinkedHashMap<>();
+        Object rawParams = body.get("params");
+        if (rawParams instanceof Map<?, ?> map) {
+            for (Map.Entry<?, ?> entry : map.entrySet()) {
+                params.put(String.valueOf(entry.getKey()), entry.getValue());
+            }
+        }
+        boolean draft = Boolean.parseBoolean(String.valueOf(body.getOrDefault("draft", "false")));
+        String startNodeId = body.get("startNodeId") == null ? null : String.valueOf(body.get("startNodeId")).trim();
+        boolean singleNode = Boolean.parseBoolean(String.valueOf(body.getOrDefault("singleNode", "false")));
+        return R.ok(definitionService.executeDetached(defId, params, draft, startNodeId, singleNode));
     }
 
     /** 兼容前端可能传字符串形式的ID */
