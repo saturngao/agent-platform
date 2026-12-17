@@ -6,14 +6,17 @@ import com.aip.platform.common.BusinessException;
 import com.aip.platform.common.PageQuery;
 import com.aip.platform.common.PageResult;
 import com.aip.platform.workflow.dto.WfInstanceQuery;
+import com.aip.platform.workflow.engine.GraphSchedulerRegistry;
 import com.aip.platform.workflow.engine.WorkflowEngine;
 import com.aip.platform.workflow.entity.WfDefinition;
+import com.aip.platform.workflow.entity.WfDefinitionVersion;
 import com.aip.platform.workflow.entity.WfInstance;
 import com.aip.platform.workflow.entity.WfNodeRun;
 import com.aip.platform.workflow.mapper.WfDefinitionMapper;
 import com.aip.platform.workflow.mapper.WfInstanceMapper;
 import com.aip.platform.workflow.mapper.WfNodeRunMapper;
 import com.aip.platform.workflow.service.IWfInstanceService;
+import com.aip.platform.workflow.snapshot.SnapshotResolver;
 import com.baomidou.mybatisplus.core.metadata.IPage;
 import com.baomidou.mybatisplus.extension.plugins.pagination.Page;
 import com.baomidou.mybatisplus.extension.service.impl.ServiceImpl;
@@ -45,14 +48,22 @@ public class WfInstanceServiceImpl extends ServiceImpl<WfInstanceMapper, WfInsta
 
     private final WfNodeRunMapper nodeRunMapper;
 
+    private final GraphSchedulerRegistry schedulerRegistry;
+
+    private final SnapshotResolver snapshotResolver;
+
     public WfInstanceServiceImpl(ObjectMapper objectMapper,
                                  WorkflowEngine workflowEngine,
                                  WfDefinitionMapper definitionMapper,
-                                 WfNodeRunMapper nodeRunMapper) {
+                                 WfNodeRunMapper nodeRunMapper,
+                                 GraphSchedulerRegistry schedulerRegistry,
+                                 SnapshotResolver snapshotResolver) {
         this.objectMapper = objectMapper;
         this.workflowEngine = workflowEngine;
         this.definitionMapper = definitionMapper;
         this.nodeRunMapper = nodeRunMapper;
+        this.schedulerRegistry = schedulerRegistry;
+        this.snapshotResolver = snapshotResolver;
     }
 
     @Override
@@ -97,7 +108,9 @@ public class WfInstanceServiceImpl extends ServiceImpl<WfInstanceMapper, WfInsta
     /**
      * 重跑：不允许重复执行 RUNNING 状态的实例。
      *
-     * <p>会生成一条新的实例记录（保留历史轨迹），入参沿用原实例的 input_data。</p>
+     * <p>会生成一条新的实例记录（保留历史轨迹），入参沿用原实例的 input_data。
+     * versioning spec（3.5）：重试按原实例的 def_version 对应快照执行，而非草稿；
+     * 原版本快照缺失时回退最新已发布快照。</p>
      */
     @Override
     public Map<String, Object> retry(Long instanceId) {
@@ -111,9 +124,10 @@ public class WfInstanceServiceImpl extends ServiceImpl<WfInstanceMapper, WfInsta
         if (WfInstance.STATUS_RUNNING.equals(old.getStatus())) {
             throw new BusinessException("实例正在运行中，不允许重复执行");
         }
-        WfDefinition def = definitionMapper.selectById(old.getDefId());
+        // 3.5：优先按原实例版本号取快照（结果可复现），缺失时回退最新已发布快照
+        WfDefinition def = resolveForRetry(old);
         if (def == null) {
-            throw new BusinessException("原流程定义已被删除，无法重试");
+            throw new BusinessException("原流程定义已被删除或未发布，无法重试");
         }
         Map<String, Object> params = parseInput(old.getInputData());
         String triggerType = StrUtil.isBlank(old.getTriggerType())
@@ -129,6 +143,30 @@ public class WfInstanceServiceImpl extends ServiceImpl<WfInstanceMapper, WfInsta
         return result;
     }
 
+    /** 重试解析：原实例版本快照 → 最新发布快照 */
+    private WfDefinition resolveForRetry(WfInstance old) {
+        if (old.getDefVersion() != null && old.getDefVersion() > 0) {
+            WfDefinitionVersion snap =
+                    snapshotResolver.selectWorkflowSnapshot(old.getDefId(), old.getDefVersion());
+            if (snap != null) {
+                WfDefinition def = new WfDefinition();
+                def.setDefId(old.getDefId());
+                def.setDefCode(old.getDefCode());
+                def.setGraphJson(snap.getGraphJson());
+                def.setInputSchema(snap.getInputSchema());
+                def.setVersion(old.getDefVersion());
+                def.setPublishedVersion(old.getDefVersion());
+                return def;
+            }
+        }
+        try {
+            return snapshotResolver.resolveWorkflow(old.getDefId(), false);
+        } catch (BusinessException e) {
+            // 未发布/已下线：重试用原版本快照（若存在）执行，否则拒绝
+            return null;
+        }
+    }
+
     @Override
     @Transactional(rollbackFor = Exception.class)
     public int stop(Long instanceId) {
@@ -139,13 +177,22 @@ public class WfInstanceServiceImpl extends ServiceImpl<WfInstanceMapper, WfInsta
         if (instance == null) {
             throw new BusinessException("运行实例不存在，instanceId=" + instanceId);
         }
-        if (!WfInstance.STATUS_RUNNING.equals(instance.getStatus())) {
+        if (!WfInstance.STATUS_RUNNING.equals(instance.getStatus())
+                && !WfInstance.STATUS_WAITING.equals(instance.getStatus())) {
             throw new BusinessException("仅运行中的实例可以停止");
         }
+        // 2.6 取消语义：置 cancel_flag 标志 + 通知运行中调度器中断，
+        // 由引擎在节点边界消化后把实例落为 STOPPED（未开始节点不执行、不落记录）
+        boolean notified = schedulerRegistry.cancel(instanceId);
         WfInstance update = new WfInstance();
         update.setInstanceId(instanceId);
-        update.setStatus(WfInstance.STATUS_STOPPED);
-        update.setEndTime(LocalDateTime.now());
+        update.setCancelFlag(1);
+        if (!notified) {
+            // 本 JVM 内无运行中调度器（如重启后残留的 RUNNING 实例）：直接落终态兜底
+            update.setStatus(WfInstance.STATUS_STOPPED);
+            update.setEndTime(LocalDateTime.now());
+        }
+        log.info("请求停止实例 instanceId={} 调度器通知={}", instanceId, notified);
         return baseMapper.updateById(update);
     }
 
