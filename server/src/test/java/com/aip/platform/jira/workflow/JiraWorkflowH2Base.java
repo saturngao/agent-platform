@@ -110,6 +110,7 @@ public abstract class JiraWorkflowH2Base {
                 JiraWebhookMapper.class, JiraWebhookLogMapper.class, JiraFieldMapper.class,
                 com.aip.platform.jira.mapper.JiraNotificationMapper.class,
                 WfDefinitionMapper.class, WfInstanceMapper.class, WfNodeRunMapper.class,
+                com.aip.platform.workflow.mapper.WfDefinitionVersionMapper.class,
                 com.aip.platform.work.mapper.WorkTaskMapper.class)) {
             configuration.addMapper((Class<? extends org.apache.ibatis.annotations.Mapper>) (Class<?>) mapper);
         }
@@ -230,19 +231,22 @@ public abstract class JiraWorkflowH2Base {
                 + "status VARCHAR(20), released_at DATETIME, notes_md MEDIUMTEXT,"
                 + "del_flag TINYINT, create_by VARCHAR(64), create_time DATETIME,"
                 + "update_by VARCHAR(64), update_time DATETIME, remark VARCHAR(500))");
-        // 工作流引擎三表（转迁触发工作流验证）
+        // 工作流引擎三表（转迁触发工作流验证；低代码升级后的列结构）
         st.execute("CREATE TABLE IF NOT EXISTS wf_definition ("
                 + "def_id BIGINT AUTO_INCREMENT PRIMARY KEY, def_code VARCHAR(64),"
                 + "def_name VARCHAR(128), category VARCHAR(64), icon VARCHAR(128),"
                 + "description VARCHAR(500), graph_json MEDIUMTEXT, input_schema TEXT,"
-                + "version INT, status TINYINT, published TINYINT, dept_id BIGINT,"
+                + "version INT, status TINYINT, published TINYINT, published_version INT,"
+                + "store_listed TINYINT, audit_status VARCHAR(16),"
+                + "use_count INT, last_used_time DATETIME, audit_reject_reason VARCHAR(500),"
+                + "dept_id BIGINT,"
                 + "create_by VARCHAR(64), create_time DATETIME, update_by VARCHAR(64),"
                 + "update_time DATETIME)");
         st.execute("CREATE TABLE IF NOT EXISTS wf_instance ("
                 + "instance_id BIGINT AUTO_INCREMENT PRIMARY KEY, def_id BIGINT,"
-                + "def_code VARCHAR(64), biz_no VARCHAR(64), input_data TEXT,"
-                + "output_data MEDIUMTEXT, variables MEDIUMTEXT, status VARCHAR(16),"
-                + "error_msg VARCHAR(2000), trigger_type VARCHAR(16), cost_ms INT,"
+                + "def_code VARCHAR(64), def_version INT, biz_no VARCHAR(64), parent_run_id BIGINT,"
+                + "input_data TEXT, output_data MEDIUMTEXT, variables MEDIUMTEXT, status VARCHAR(16),"
+                + "error_msg VARCHAR(2000), cancel_flag TINYINT, trigger_type VARCHAR(16), cost_ms INT,"
                 + "token_total INT, start_time DATETIME, end_time DATETIME,"
                 + "user_id BIGINT, username VARCHAR(64), create_by VARCHAR(64),"
                 + "create_time DATETIME, update_by VARCHAR(64), update_time DATETIME)");
@@ -250,15 +254,23 @@ public abstract class JiraWorkflowH2Base {
                 + "run_id BIGINT AUTO_INCREMENT PRIMARY KEY, instance_id BIGINT,"
                 + "node_id VARCHAR(64), node_name VARCHAR(128), node_type VARCHAR(32),"
                 + "input_data MEDIUMTEXT, output_data MEDIUMTEXT, branch_taken VARCHAR(64),"
-                + "status VARCHAR(16), error_msg VARCHAR(2000), model_id BIGINT,"
-                + "tokens INT, cost_ms INT, seq_no INT, start_time DATETIME, end_time DATETIME)");
+                + "error_policy VARCHAR(16), status VARCHAR(16), error_msg VARCHAR(2000),"
+                + "model_id BIGINT, tokens INT, retry_count INT, cost_ms INT,"
+                + "iteration INT, seq_no INT, start_time DATETIME, end_time DATETIME)");
+        // 版本快照表（低代码升级 3.x：转迁触发走已发布快照）
+        st.execute("CREATE TABLE IF NOT EXISTS wf_definition_version ("
+                + "version_id BIGINT AUTO_INCREMENT PRIMARY KEY, def_id BIGINT, version INT,"
+                + "graph_json MEDIUMTEXT, input_schema TEXT, skill_ids_json VARCHAR(512),"
+                + "change_log VARCHAR(500), publish_by VARCHAR(64), publish_time DATETIME,"
+                + "create_time DATETIME)");
     }
 
     @BeforeEach
     void init() throws Exception {
         session = sqlSessionFactory.openSession(true);
         try (Statement st = dataSource.getConnection().createStatement()) {
-            for (String table : new String[]{"wf_node_run", "wf_instance", "wf_definition",
+            for (String table : new String[]{"wf_node_run", "wf_instance", "wf_definition_version",
+                    "wf_definition",
                     "jira_webhook_log", "jira_webhook", "jira_automation_rule", "jira_change_history",
                     "jira_version", "jira_transition", "jira_watcher", "jira_issue", "jira_project_member",
                     "jira_field", "jira_notification", "sys_user", "jira_label", "jira_component",
@@ -306,7 +318,8 @@ public abstract class JiraWorkflowH2Base {
                 fieldService,
                 session.getMapper(WfDefinitionMapper.class),
                 buildWorkflowEngine(),
-                session.getMapper(WfInstanceMapper.class));
+                session.getMapper(WfInstanceMapper.class),
+                buildSnapshotResolver());
         JiraChangeHistoryService historyService = new JiraChangeHistoryService(
                 session.getMapper(JiraChangeHistoryMapper.class),
                 session.getMapper(JiraStatusMapper.class),
@@ -382,13 +395,26 @@ public abstract class JiraWorkflowH2Base {
         return impl;
     }
 
-    /** 真实工作流引擎（start → end 两节点可完整跑完） */
+    /** 真实工作流引擎（start → end 两节点可完整跑完，图调度版） */
     WorkflowEngine buildWorkflowEngine() {
         return new WorkflowEngine(objectMapper,
                 List.of(new StartExecutor(), new EndExecutor()),
                 session.getMapper(WfInstanceMapper.class),
                 session.getMapper(WfNodeRunMapper.class),
-                Runnable::run);
+                Runnable::run,
+                new com.aip.platform.workflow.engine.GraphSchedulerRegistry(),
+                new com.aip.platform.workflow.engine.WorkflowEventBus(),
+                0L, 0, 1000L);
+    }
+
+    /** 真实快照解析器（转迁触发走已发布快照） */
+    com.aip.platform.workflow.snapshot.SnapshotResolver buildSnapshotResolver() {
+        return new com.aip.platform.workflow.snapshot.SnapshotResolver(
+                session.getMapper(WfDefinitionMapper.class),
+                session.getMapper(com.aip.platform.workflow.mapper.WfDefinitionVersionMapper.class),
+                Mockito.mock(com.aip.platform.agent.mapper.AgentDefinitionMapper.class),
+                Mockito.mock(com.aip.platform.agent.mapper.AgentDefinitionVersionMapper.class),
+                objectMapper);
     }
 
     /** 真实通知服务（真实 Mapper；邮件服务桩抛异常 → 仅记日志不影响站内） */
