@@ -27,6 +27,10 @@
         <hutool.version>5.8.27</hutool.version>
         <poi.version>5.2.5</poi.version>
         <pdfbox.version>2.0.30</pdfbox.version>
+        <!-- 覆盖 Spring Boot 3.2.5 BOM 的 1.18.30：JDK 25 编译机上需要 1.18.44+（产物字节码仍是 release 17） -->
+        <lombok.version>1.18.44</lombok.version>
+        <swagger-parser.version>2.1.25</swagger-parser.version>
+        <jna.version>5.17.0</jna.version>
     </properties>
 
     <dependencies>
@@ -123,6 +127,25 @@
             <groupId>org.projectlombok</groupId>
             <artifactId>lombok</artifactId>
             <optional>true</optional>
+        </dependency>
+
+        <!-- ==================== 低代码平台升级新增 ==================== -->
+        <!-- swagger-parser：工具中心 OpenAPI 3.x 文档导入 -->
+        <dependency>
+            <groupId>io.swagger.parser.v3</groupId>
+            <artifactId>swagger-parser-v3</artifactId>
+            <version>${swagger-parser.version}</version>
+        </dependency>
+        <!-- JNA：Windows 下 Python 脚本沙箱的 Job Object（POSIX 不加载） -->
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna</artifactId>
+            <version>${jna.version}</version>
+        </dependency>
+        <dependency>
+            <groupId>net.java.dev.jna</groupId>
+            <artifactId>jna-platform</artifactId>
+            <version>${jna.version}</version>
         </dependency>
 
         <dependency>
