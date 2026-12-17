@@ -48,6 +48,14 @@
         <el-table-column label="请求地址" prop="endpoint" min-width="220" show-overflow-tooltip />
         <el-table-column label="温度" prop="temperature" width="80" align="center" />
         <el-table-column label="最大输出" prop="maxTokens" width="100" align="center" />
+        <el-table-column label="能力" width="170" align="center">
+          <template #default="{ row }">
+            <el-tag v-if="row.supportTool === 1" type="primary" size="small" effect="plain" style="margin-right: 4px">工具</el-tag>
+            <el-tag v-if="row.supportVision === 1" type="success" size="small" effect="plain" style="margin-right: 4px">视觉</el-tag>
+            <el-tag v-if="row.supportJson === 1" type="warning" size="small" effect="plain">JSON</el-tag>
+            <span v-if="row.supportTool !== 1 && row.supportVision !== 1 && row.supportJson !== 1" class="empty-tip">-</span>
+          </template>
+        </el-table-column>
         <el-table-column label="默认" width="80" align="center">
           <template #default="{ row }">
             <el-tag v-if="row.isDefault === 1" type="success" effect="dark" size="small">默认</el-tag>
@@ -166,17 +174,31 @@
               <el-input-number v-model="form.timeoutMs" :min="1000" :step="1000" style="width: 100%" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="6">
             <el-form-item label="支持流式">
               <el-switch v-model="form.supportStream" :active-value="1" :inactive-value="0" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="6">
             <el-form-item label="JSON输出">
               <el-switch v-model="form.supportJson" :active-value="1" :inactive-value="0" />
             </el-form-item>
           </el-col>
-          <el-col :span="8">
+          <el-col :span="6">
+            <el-form-item label="支持工具">
+              <el-tooltip content="OpenAI function calling：智能体工具调用、多轮工具循环" placement="top">
+                <el-switch v-model="form.supportTool" :active-value="1" :inactive-value="0" />
+              </el-tooltip>
+            </el-form-item>
+          </el-col>
+          <el-col :span="6">
+            <el-form-item label="支持视觉">
+              <el-tooltip content="多模态图片输入：LLM 节点图片列表、多模态对话" placement="top">
+                <el-switch v-model="form.supportVision" :active-value="1" :inactive-value="0" />
+              </el-tooltip>
+            </el-form-item>
+          </el-col>
+          <el-col :span="24">
             <el-form-item label="设为默认">
               <el-switch v-model="form.isDefault" :active-value="1" :inactive-value="0" />
             </el-form-item>
@@ -265,6 +287,8 @@ const defaultForm = () => ({
   timeoutMs: 120000,
   supportStream: 1,
   supportJson: 0,
+  supportTool: 0,
+  supportVision: 0,
   isDefault: 0,
   status: 0,
   remark: ''
