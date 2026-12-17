@@ -17,20 +17,31 @@ import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.Base64;
 import java.util.Locale;
 import java.util.Map;
 
 /**
- * HTTP 请求节点执行器
+ * HTTP 请求节点执行器（4.10 增强，node-library spec: HTTP node）
  *
- * <p>data 约定：method（默认 GET）、url（支持变量渲染）、headers（Map）、body（支持变量渲染）、outputVar。</p>
- * <p>响应体优先按 JSON 解析，解析失败则按纯文本写入上下文。</p>
+ * <p>data 约定：method（默认 GET）、url（支持变量渲染）、headers（Map）、body（支持变量渲染）、
+ * outputVar；增强字段：</p>
+ * <ul>
+ *   <li>{@code authType}：{@code none}（默认）/ {@code bearer} / {@code apiKey} / {@code basic}</li>
+ *   <li>{@code authToken}：令牌（渲染）</li>
+ *   <li>{@code apiKeyHeader}：apiKey 模式自定义头名（默认 {@code X-Api-Key}）</li>
+ *   <li>{@code username}/{@code password}：basic 模式凭证（渲染）</li>
+ *   <li>{@code timeoutMs}：节点级请求超时（默认 30s，上限 10 分钟）</li>
+ * </ul>
+ *
+ * <p>响应体优先按 JSON 解析，解析失败则按纯文本写入上下文；非 2xx → 节点失败（含状态码与截断响应体）。</p>
  */
 @Slf4j
 @Component
 public class HttpExecutor implements NodeExecutor {
 
-    private static final int TIMEOUT_SECONDS = 30;
+    private static final int DEFAULT_TIMEOUT_SECONDS = 30;
+    private static final int MAX_TIMEOUT_SECONDS = 600;
 
     private final ObjectMapper objectMapper;
 
@@ -64,13 +75,15 @@ public class HttpExecutor implements NodeExecutor {
         try {
             HttpRequest.Builder builder = HttpRequest.newBuilder()
                     .uri(URI.create(url))
-                    .timeout(Duration.ofSeconds(TIMEOUT_SECONDS));
+                    .timeout(requestTimeout(data));
             Object headers = data.get("headers");
             if (headers instanceof Map<?, ?> map) {
                 for (Map.Entry<?, ?> entry : map.entrySet()) {
                     builder.header(String.valueOf(entry.getKey()), NodeData.str(entry.getValue()));
                 }
             }
+            applyAuth(node, context, data, builder);
+
             if ("GET".equals(method) || "DELETE".equals(method)) {
                 builder.method(method, HttpRequest.BodyPublishers.noBody());
             } else {
@@ -87,8 +100,64 @@ public class HttpExecutor implements NodeExecutor {
             log.debug("HTTP节点[{}]执行完成，status={}", node.getName(), response.statusCode());
         } catch (BusinessException e) {
             throw e;
+        } catch (java.io.IOException e) {
+            if (e.getCause() instanceof java.net.http.HttpTimeoutException
+                    || e instanceof java.net.http.HttpTimeoutException) {
+                throw new BusinessException("HTTP节点[" + node.getName() + "]请求超时");
+            }
+            throw new BusinessException("HTTP节点[" + node.getName() + "]调用异常：" + e.getMessage());
         } catch (Exception e) {
             throw new BusinessException("HTTP节点[" + node.getName() + "]调用异常：" + e.getMessage());
+        }
+    }
+
+    /** 请求超时：节点配置 timeoutMs（钳制 1s~600s），默认 30s */
+    private Duration requestTimeout(Map<String, Object> data) {
+        Integer timeoutMs = NodeData.toInteger(data.get("timeoutMs"));
+        long seconds = DEFAULT_TIMEOUT_SECONDS;
+        if (timeoutMs != null && timeoutMs > 0) {
+            seconds = Math.max(1, Math.min(MAX_TIMEOUT_SECONDS, timeoutMs / 1000));
+        }
+        return Duration.ofSeconds(seconds);
+    }
+
+    /** 认证注入：bearer / apiKey（自定义头名）/ basic（Base64 凭证） */
+    private void applyAuth(GraphNode node, WorkflowContext context, Map<String, Object> data,
+                           HttpRequest.Builder builder) {
+        String authType = NodeData.str(data.get("authType")).toLowerCase(Locale.ROOT);
+        if (authType.isEmpty() || "none".equals(authType)) {
+            return;
+        }
+        switch (authType) {
+            case "bearer" -> {
+                String token = context.render(NodeData.str(data.get("authToken")));
+                if (StrUtil.isBlank(token)) {
+                    throw new BusinessException("HTTP节点[" + node.getName()
+                            + "]认证方式为 bearer 但未配置 authToken");
+                }
+                builder.header("Authorization", "Bearer " + token);
+            }
+            case "apikey" -> {
+                String key = context.render(NodeData.str(data.get("authToken")));
+                if (StrUtil.isBlank(key)) {
+                    throw new BusinessException("HTTP节点[" + node.getName()
+                            + "]认证方式为 apiKey 但未配置 authToken");
+                }
+                String headerName = NodeData.str(data.get("apiKeyHeader"));
+                if (headerName.isEmpty()) {
+                    headerName = "X-Api-Key";
+                }
+                builder.header(headerName, key);
+            }
+            case "basic" -> {
+                String username = context.render(NodeData.str(data.get("username")));
+                String password = context.render(NodeData.str(data.get("password")));
+                String credentials = Base64.getEncoder()
+                        .encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
+                builder.header("Authorization", "Basic " + credentials);
+            }
+            default -> throw new BusinessException("HTTP节点[" + node.getName()
+                    + "]不支持的认证方式：" + authType + "（可选 bearer/apiKey/basic/none）");
         }
     }
 
