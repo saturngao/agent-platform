@@ -28,11 +28,17 @@ public class WfInstance extends BaseEntity {
     public static final String STATUS_SUCCESS = "SUCCESS";
     public static final String STATUS_FAILED = "FAILED";
     public static final String STATUS_STOPPED = "STOPPED";
+    /** 等待人工介入（question 节点暂停中） */
+    public static final String STATUS_WAITING = "WAITING";
 
     /** 触发方式 */
     public static final String TRIGGER_MANUAL = "MANUAL";
     public static final String TRIGGER_API = "API";
     public static final String TRIGGER_SCHEDULE = "SCHEDULE";
+    /** 触发方式：子流程节点调用 */
+    public static final String TRIGGER_SUBFLOW = "SUBFLOW";
+    /** 触发方式：智能体工具调用 */
+    public static final String TRIGGER_AGENT_TOOL = "AGENT_TOOL";
 
     @TableId(value = "instance_id", type = IdType.AUTO)
     private Long instanceId;
@@ -42,8 +48,14 @@ public class WfInstance extends BaseEntity {
     /** 冗余流程编码 */
     private String defCode;
 
+    /** 运行使用的版本号（草稿运行为空） */
+    private Integer defVersion;
+
     /** 业务单号（外部关联） */
     private String bizNo;
+
+    /** 父实例ID（子流程调用时） */
+    private Long parentRunId;
 
     /** 入参 JSON */
     private String inputData;
@@ -54,10 +66,13 @@ public class WfInstance extends BaseEntity {
     /** 运行期变量快照 JSON */
     private String variables;
 
-    /** RUNNING/SUCCESS/FAILED/STOPPED */
+    /** RUNNING/SUCCESS/FAILED/STOPPED/WAITING */
     private String status;
 
     private String errorMsg;
+
+    /** 取消标志 1已请求取消 */
+    private Integer cancelFlag;
 
     /** MANUAL/API/SCHEDULE */
     private String triggerType;

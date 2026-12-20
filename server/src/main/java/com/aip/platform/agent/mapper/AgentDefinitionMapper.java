@@ -29,6 +29,7 @@ public interface AgentDefinitionMapper extends BaseMapper<AgentDefinition> {
             + "  <if test='q.category != null and q.category != \"\"'>AND a.category = #{q.category}</if>"
             + "  <if test='q.status != null'>AND a.status = #{q.status}</if>"
             + "  <if test='q.deptId != null'>AND a.dept_id = #{q.deptId}</if>"
+            + "  <if test='q.workflowId != null'>AND a.workflow_id = #{q.workflowId}</if>"
             + "</where>"
             + " ORDER BY a.agent_id DESC"
             + "</script>")

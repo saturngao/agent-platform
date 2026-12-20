@@ -22,11 +22,29 @@ public enum NodeType {
     /** HTTP 请求节点：调用外部接口 */
     HTTP("http", "HTTP 请求节点"),
 
-    /** 智能体节点：MVP 阶段复用大模型节点逻辑 */
+    /** 智能体节点：加载智能体定义执行单轮对话 */
     AGENT("agent", "智能体节点"),
 
     /** 知识库节点：静态知识片段注入 */
     KNOWLEDGE("knowledge", "知识库节点"),
+
+    /** 循环节点：子图反复执行（while / forEach 两种模式） */
+    LOOP("loop", "循环节点"),
+
+    /** 子流程节点：调用另一个已发布工作流的最新快照 */
+    SUBFLOW("subflow", "子流程节点"),
+
+    /** 工具节点：调用工具中心注册的工具 */
+    TOOL("tool", "工具节点"),
+
+    /** 变量节点：赋值 / 聚合（sum/join/count/first/last） */
+    VARIABLE("variable", "变量节点"),
+
+    /** 人工介入节点：暂停实例等待人工回复后继续 */
+    QUESTION("question", "人工介入节点"),
+
+    /** 脚本节点：沙箱化执行 Python 代码，解析 stdout JSON */
+    SCRIPT("script", "脚本节点"),
 
     /** 结束节点：产出最终结果 */
     END("end", "结束节点");

@@ -38,4 +38,9 @@ public interface WfInstanceMapper extends BaseMapper<WfInstance> {
             + " ORDER BY i.instance_id DESC"
             + "</script>")
     List<WfInstance> selectInstancePage(IPage<WfInstance> page, @Param("q") WfInstanceQuery q);
+
+    /** 取某会话最新的 WAITING 实例（workflow 模式智能体恢复执行用，biz_no 约定 agent:convId） */
+    @Select("SELECT * FROM wf_instance WHERE biz_no = #{bizNo} AND status = 'WAITING' "
+            + "ORDER BY instance_id DESC LIMIT 1")
+    WfInstance selectLatestWaitingByBizNo(@Param("bizNo") String bizNo);
 }

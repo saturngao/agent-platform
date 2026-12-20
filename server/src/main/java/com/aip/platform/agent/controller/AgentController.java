@@ -25,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import reactor.core.publisher.Flux;
 
 import java.util.List;
+import java.util.Map;
 
 /**
  * 智能体模块接口
@@ -89,12 +90,37 @@ public class AgentController {
     }
 
     /**
-     * 发布智能体
+     * 广场上架开关（app-store spec：下架不出现在广场，API 调用不受影响）
+     */
+    @PreAuthorize("@permissionChecker.has('agent:def:edit')")
+    @PutMapping("/store-listed/{agentId}")
+    public R<Void> storeListed(@PathVariable("agentId") Long agentId,
+                               @RequestParam("on") Integer on) {
+        AgentDefinition patch = new AgentDefinition();
+        patch.setAgentId(agentId);
+        patch.setStoreListed(on != null && on == 1 ? 1 : 0);
+        agentService.updateAgent(patch);
+        return R.ok();
+    }
+
+    /**
+     * 发布智能体（versioning spec：生成不可变快照）
      */
     @PreAuthorize("@permissionChecker.has('agent:def:publish')")
     @PutMapping("/publish/{agentId}")
-    public R<Void> publish(@PathVariable("agentId") Long agentId) {
-        agentService.publish(agentId);
+    public R<Void> publish(@PathVariable("agentId") Long agentId,
+                           @RequestBody(required = false) Map<String, String> body) {
+        agentService.publish(agentId, body == null ? null : body.get("changeLog"));
+        return R.ok();
+    }
+
+    /**
+     * 下线智能体：清空 published_version，保留快照
+     */
+    @PreAuthorize("@permissionChecker.has('agent:def:publish')")
+    @PutMapping("/unpublish/{agentId}")
+    public R<Void> unpublish(@PathVariable("agentId") Long agentId) {
+        agentService.unpublish(agentId);
         return R.ok();
     }
 

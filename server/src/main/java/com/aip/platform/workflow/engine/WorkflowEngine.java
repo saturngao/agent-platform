@@ -4,7 +4,6 @@ import cn.hutool.core.util.StrUtil;
 import com.aip.platform.common.BusinessException;
 import com.aip.platform.common.SecurityUtils;
 import com.aip.platform.workflow.dto.GraphDef;
-import com.aip.platform.workflow.dto.GraphEdge;
 import com.aip.platform.workflow.dto.GraphNode;
 import com.aip.platform.workflow.entity.WfDefinition;
 import com.aip.platform.workflow.entity.WfInstance;
@@ -14,26 +13,27 @@ import com.aip.platform.workflow.mapper.WfNodeRunMapper;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 
 /**
- * DAG 工作流执行引擎
+ * DAG 工作流执行引擎（图调度版）
  *
- * <p>执行流程：解析 graph_json → 校验 → 落库 RUNNING 实例 → 从 start 节点出发逐个执行
- * → 每步写 wf_node_run → 成功/失败统一回写 wf_instance。</p>
+ * <p>执行流程：解析 graph_json → 校验 → 落库 RUNNING 实例（含 def_version）→
+ * GraphScheduler 图调度（入度表 + 就绪队列 + 并行提交）→ 节点记录经 Sink 落
+ * wf_node_run → 成功/失败/取消统一回写 wf_instance。</p>
  *
- * <p>环路保护：最大步数 = 节点数 * 3 + 20；除条件节点外每个节点最多执行一次。</p>
+ * <p>调度器语义：并行分支自然并行、汇合等全部前驱、条件节点唯一后继（其余 SKIPPED）、
+ * 节点级 fail/skip/fallbackValue 错误策略、超时重试、取消（cancel_flag）。</p>
  *
  * <p>注意：本类不做事务包装。流程执行可能耗时数分钟（等待大模型），
  * 若放在事务里会长时间占用数据库连接；同时失败实例也要落库保留现场，
@@ -54,6 +54,15 @@ public class WorkflowEngine {
 
     private final Executor taskExecutor;
 
+    /** 调度器注册表（stop() 经此取消运行中实例） */
+    private final GraphSchedulerRegistry schedulerRegistry;
+
+    /** 节点默认配置（platform.workflow.executor.*） */
+    private final GraphScheduler.NodeDefaults nodeDefaults;
+
+    /** 执行事件总线（SSE 事件流） */
+    private final WorkflowEventBus eventBus;
+
     /** 节点类型 -> 执行器 */
     private final Map<String, NodeExecutor> executors = new LinkedHashMap<>();
 
@@ -61,11 +70,20 @@ public class WorkflowEngine {
                           List<NodeExecutor> executorList,
                           WfInstanceMapper instanceMapper,
                           WfNodeRunMapper nodeRunMapper,
-                          @Qualifier("taskExecutor") Executor taskExecutor) {
+                          @Qualifier("taskExecutor") Executor taskExecutor,
+                          GraphSchedulerRegistry schedulerRegistry,
+                          WorkflowEventBus eventBus,
+                          @Value("${platform.workflow.executor.node-timeout-ms:0}") long nodeTimeoutMs,
+                          @Value("${platform.workflow.executor.node-retry:0}") int nodeRetry,
+                          @Value("${platform.workflow.executor.node-retry-interval-ms:1000}") long nodeRetryIntervalMs) {
         this.objectMapper = objectMapper;
         this.instanceMapper = instanceMapper;
         this.nodeRunMapper = nodeRunMapper;
         this.taskExecutor = taskExecutor;
+        this.schedulerRegistry = schedulerRegistry;
+        this.eventBus = eventBus;
+        this.nodeDefaults = GraphScheduler.NodeDefaults.of(
+                nodeTimeoutMs, nodeRetry, nodeRetryIntervalMs, GraphScheduler.POLICY_FAIL);
         if (executorList != null) {
             executorList.forEach(executor -> executors.put(executor.getType(), executor));
         }
@@ -79,22 +97,47 @@ public class WorkflowEngine {
      *
      * @param definition  流程定义（需含 graph_json）
      * @param params      入参
-     * @param triggerType 触发方式：MANUAL / API / SCHEDULE
-     * @return 执行完成的实例（状态为 SUCCESS / FAILED）
+     * @param triggerType 触发方式：MANUAL / API / SCHEDULE / SUBFLOW / AGENT_TOOL
+     * @return 执行完成的实例（状态为 SUCCESS / FAILED / STOPPED）
      */
     public WfInstance run(WfDefinition definition, Map<String, Object> params, String triggerType) {
         return run(definition, params, triggerType, SecurityUtils.getUserId(), SecurityUtils.getUsername());
     }
 
     /**
-     * 异步执行一次流程（定时任务 / API 触发预留）
+     * 从指定节点开始执行（11.9 设计器调试：从某节点开始运行 / 单节点调试）
+     *
+     * @param startNodeId 起始节点 ID（画布节点 id）
+     * @param singleNode  true = 只执行该节点；false = 执行其可达子图
+     */
+    public WfInstance runFrom(WfDefinition definition, Map<String, Object> params,
+                              String startNodeId, boolean singleNode) {
+        return run(definition, params, WfInstance.TRIGGER_MANUAL, startNodeId, singleNode,
+                SecurityUtils.getUserId(), SecurityUtils.getUsername());
+    }
+
+    /**
+     * 同步执行一次流程（携带业务号，workflow 模式智能体用 {@code agent:convId} 关联实例）
+     *
+     * @param bizNo 业务号（写入 wf_instance.biz_no，供按会话恢复等待实例）
+     */
+    public WfInstance run(WfDefinition definition, Map<String, Object> params,
+                          String bizNo, String triggerType) {
+        WfInstance instance = run(definition, params, triggerType,
+                SecurityUtils.getUserId(), SecurityUtils.getUsername());
+        WfInstance patch = new WfInstance();
+        patch.setInstanceId(instance.getInstanceId());
+        patch.setBizNo(bizNo);
+        instanceMapper.updateById(patch);
+        instance.setBizNo(bizNo);
+        return instance;
+    }
+
+    /**
+     * 异步执行一次流程：实例落库后立即返回，执行在后台进行（2.7）
      *
      * <p>SecurityContext 是线程私有的，异步线程里取不到当前登录人，
      * 因此这里先在调用线程取好 userId / username 再传入。</p>
-     *
-     * @param definition 流程定义
-     * @param params     入参
-     * @return 异步结果
      */
     public CompletableFuture<WfInstance> runAsync(WfDefinition definition, Map<String, Object> params) {
         Long userId = SecurityUtils.getUserId();
@@ -107,33 +150,61 @@ public class WorkflowEngine {
 
     private WfInstance run(WfDefinition definition, Map<String, Object> params, String triggerType,
                            Long userId, String username) {
+        return run(definition, params, triggerType, null, false, userId, username);
+    }
+
+    private WfInstance run(WfDefinition definition, Map<String, Object> params, String triggerType,
+                           String startNodeId, boolean singleNode, Long userId, String username) {
+        PreparedRun prepared = prepare(definition, params, triggerType, userId, username);
+        return executePrepared(prepared, definition, startNodeId, singleNode);
+    }
+
+    /**
+     * 异步执行并立即返回实例句柄（11.10 设计器实时可视化）：
+     * 调用线程完成建图校验与实例落库（拿到 instanceId 即可订阅 SSE 事件流），
+     * 执行在 taskExecutor 后台进行，节点状态经事件流推送。
+     */
+    public WfInstance runDetached(WfDefinition definition, Map<String, Object> params,
+                                  String startNodeId, boolean singleNode) {
+        PreparedRun prepared = prepare(definition, params, WfInstance.TRIGGER_MANUAL,
+                SecurityUtils.getUserId(), SecurityUtils.getUsername());
+        taskExecutor.execute(() -> {
+            try {
+                executePrepared(prepared, definition, startNodeId, singleNode);
+            } catch (Exception e) {
+                // prepare 段已消化常规失败，这里兜底执行段外的意外异常
+                log.error("异步执行失败 instanceId={}：{}", prepared.instance.getInstanceId(), e.getMessage());
+                WfInstance failed = prepared.instance;
+                failed.setStatus(WfInstance.STATUS_FAILED);
+                failed.setErrorMsg(truncate(e.getMessage()));
+                failed.setEndTime(LocalDateTime.now());
+                try {
+                    instanceMapper.updateById(failed);
+                } catch (Exception ignored) {
+                    // 兜底失败仅记录
+                }
+            }
+        });
+        return prepared.instance;
+    }
+
+    /** 执行准备（同步段）：建图校验、实例落库（RUNNING）、上下文与系统变量注入 */
+    private PreparedRun prepare(WfDefinition definition, Map<String, Object> params, String triggerType,
+                                Long userId, String username) {
         if (definition == null || definition.getDefId() == null) {
             throw new BusinessException("流程定义不存在，无法执行");
         }
         GraphDef graph = parseGraph(definition);
         validate(graph);
-
-        Map<String, GraphNode> nodeMap = new LinkedHashMap<>();
-        for (GraphNode node : graph.getNodes()) {
-            if (node != null && StrUtil.isNotBlank(node.getId())) {
-                nodeMap.put(node.getId(), node);
-            }
-        }
-        Map<String, List<GraphEdge>> outEdges = new HashMap<>();
-        if (graph.getEdges() != null) {
-            for (GraphEdge edge : graph.getEdges()) {
-                if (edge != null && StrUtil.isNotBlank(edge.getSource())) {
-                    outEdges.computeIfAbsent(edge.getSource(), key -> new ArrayList<>()).add(edge);
-                }
-            }
-        }
         Map<String, Object> safeParams = params == null ? new LinkedHashMap<>() : new LinkedHashMap<>(params);
 
-        // 1. 落库实例（RUNNING）
+        // 1. 落库实例（RUNNING，含 def_version）
         WfInstance instance = new WfInstance();
         instance.setDefId(definition.getDefId());
         instance.setDefCode(definition.getDefCode());
+        instance.setDefVersion(definition.getPublishedVersion());
         instance.setStatus(WfInstance.STATUS_RUNNING);
+        instance.setCancelFlag(0);
         instance.setTriggerType(StrUtil.isBlank(triggerType) ? WfInstance.TRIGGER_MANUAL : triggerType);
         instance.setUserId(userId);
         instance.setUsername(username);
@@ -147,104 +218,88 @@ public class WorkflowEngine {
         }
         instanceMapper.insert(instance);
 
+        // 2. 系统变量注入（sys.*）
+        Map<String, Object> sysVars = new LinkedHashMap<>();
+        sysVars.put("sys.instanceId", instance.getInstanceId());
+        if (userId != null) {
+            sysVars.put("sys.userId", userId);
+        }
+        if (StrUtil.isNotBlank(username)) {
+            sysVars.put("sys.username", username);
+        }
+        sysVars.put("sys.triggerType", instance.getTriggerType());
+        sysVars.put("sys.startTime", instance.getStartTime().toString());
+        safeParams.putAll(sysVars);
+
         WorkflowContext context = new WorkflowContext(instance, safeParams, objectMapper);
-        long flowStart = System.currentTimeMillis();
-        int maxSteps = nodeMap.size() * 3 + 20;
-        Set<String> visited = new HashSet<>();
-        int steps = 0;
-        int seqNo = 0;
+        // 快照/草稿携带的技能ID（versioning spec：非 null 时 LLM 节点按此注入技能，草稿改绑定不影响快照运行）
+        context.setSnapshotSkillIds(definition.getSkillIds());
+        return new PreparedRun(instance, context, graph, System.currentTimeMillis());
+    }
 
+    /** 执行已准备好的实例（异步/同步段）：调度运行、状态收口、实例回写（异常全部消化为实例状态） */
+    private WfInstance executePrepared(PreparedRun prepared, WfDefinition definition,
+                                        String startNodeId, boolean singleNode) {
+        WfInstance instance = prepared.instance;
+        WorkflowContext context = prepared.context;
+        long flowStart = prepared.flowStart;
+
+        GraphScheduler scheduler = new GraphScheduler(prepared.graph, instance.getInstanceId(), taskExecutor,
+                executors::get, new NodeRunSinkImpl(), eventBus, nodeDefaults);
+        schedulerRegistry.register(instance.getInstanceId(), scheduler);
+        boolean cancelled = false;
+        boolean waiting = false;
         try {
-            String currentId = findStartId(nodeMap);
-            while (StrUtil.isNotBlank(currentId)) {
-                if (++steps > maxSteps) {
-                    throw new BusinessException("执行步数超过上限(" + maxSteps + ")，疑似存在环路，已中断");
-                }
-                GraphNode node = nodeMap.get(currentId);
-                if (node == null) {
-                    throw new BusinessException("画布节点[" + currentId + "]不存在，流程已中断");
-                }
-                NodeType nodeType = NodeType.of(node.getType());
-                if (nodeType == null) {
-                    throw new BusinessException("节点[" + node.getName() + "]配置了未知类型：" + node.getType());
-                }
-                // 环路保护：条件节点允许多次经过，其余节点只允许执行一次
-                if (nodeType != NodeType.CONDITION && !visited.add(currentId)) {
-                    throw new BusinessException("节点[" + node.getName() + "]被重复执行，疑似环路，已中断");
-                }
-                context.getNodePath().push(currentId);
-                seqNo++;
-
-                WfNodeRun nodeRun = newRun(instance, node, nodeType, seqNo);
-                nodeRun.setInputData(writeValue(node.getData()));
-                nodeRunMapper.insert(nodeRun);
-
-                long nodeStart = System.currentTimeMillis();
-                int tokensBefore = context.getTokenTotal();
-                // 每个节点重新记录，避免非大模型节点沿用上一个节点的 model_id
-                context.setLastModelId(null);
-                try {
-                    NodeExecutor executor = executors.get(nodeType.getCode());
-                    if (executor == null) {
-                        throw new BusinessException("节点类型[" + nodeType.getCode() + "]没有对应的执行器");
-                    }
-                    executor.execute(node, context);
-                    nodeRun.setStatus(WfNodeRun.STATUS_SUCCESS);
-                    nodeRun.setOutputData(writeValue(context.getLastOutput()));
-                    nodeRun.setTokens(Math.max(context.getTokenTotal() - tokensBefore, 0));
-                    nodeRun.setModelId(context.getLastModelId());
-                    if (nodeType == NodeType.CONDITION) {
-                        nodeRun.setBranchTaken(context.getNextNodeId());
-                    }
-                    nodeRun.setCostMs(costOf(nodeStart));
-                    nodeRun.setEndTime(LocalDateTime.now());
-                    nodeRunMapper.updateById(nodeRun);
-                } catch (Exception e) {
-                    nodeRun.setStatus(WfNodeRun.STATUS_FAILED);
-                    nodeRun.setErrorMsg(truncate(e.getMessage()));
-                    nodeRun.setCostMs(costOf(nodeStart));
-                    nodeRun.setEndTime(LocalDateTime.now());
-                    nodeRunMapper.updateById(nodeRun);
-                    throw e;
-                }
-
-                String next = context.takeNextNodeId();
-                String nextHandle = context.takeNextHandle();
-                if (StrUtil.isBlank(next)) {
-                    // 条件节点：先看「命中的分支出口」有没有拖出连线，再退到第一条出边
-                    if (StrUtil.isNotBlank(nextHandle)) {
-                        next = edgeOfSourceHandle(outEdges.get(currentId), nextHandle);
-                    }
-                    if (StrUtil.isBlank(next) && nodeType == NodeType.CONDITION) {
-                        next = conditionTarget(node, outEdges, currentId);
-                    }
-                    if (StrUtil.isBlank(next)) {
-                        next = firstTarget(outEdges, currentId);
-                    }
-                }
-                currentId = next;
+            if (StrUtil.isNotBlank(startNodeId)) {
+                // 设计器调试（11.9）：从指定节点开始（单节点或可达子图）
+                scheduler.runFrom(startNodeId, singleNode, context);
+            } else {
+                scheduler.run(context);
             }
-
-            instance.setStatus(WfInstance.STATUS_SUCCESS);
-            String finalOutput = context.getFinalOutput();
-            if (StrUtil.isBlank(finalOutput)) {
-                finalOutput = writeValue(context.getLastOutput());
+            if (scheduler.isSuspended()) {
+                // 人工介入暂停（4.6）：实例 WAITING，调度器保持注册，回复后 resumeInstance 续跑
+                waiting = true;
+                instance.setStatus(WfInstance.STATUS_WAITING);
+                log.info("工作流等待人工回复 defId={} instanceId={}",
+                        definition.getDefId(), instance.getInstanceId());
+            } else {
+                instance.setStatus(WfInstance.STATUS_SUCCESS);
+                String finalOutput = context.getFinalOutput();
+                if (StrUtil.isBlank(finalOutput)) {
+                    finalOutput = writeValue(context.getLastOutput());
+                }
+                instance.setOutputData(buildOutputData(finalOutput));
+                log.info("工作流执行成功 defId={} instanceId={} costMs={}",
+                        definition.getDefId(), instance.getInstanceId(), costOf(flowStart));
             }
-            instance.setOutputData(buildOutputData(finalOutput));
-            log.info("工作流执行成功 defId={} instanceId={} costMs={}",
-                    definition.getDefId(), instance.getInstanceId(), costOf(flowStart));
         } catch (Exception e) {
-            log.error("工作流执行失败 defId={} instanceId={}：{}",
-                    definition.getDefId(), instance.getInstanceId(), e.getMessage());
-            instance.setStatus(WfInstance.STATUS_FAILED);
-            instance.setErrorMsg(truncate(e.getMessage()));
+            if (scheduler.isCancelled()) {
+                // 取消：实例 STOPPED（2.6）
+                cancelled = true;
+                instance.setStatus(WfInstance.STATUS_STOPPED);
+                instance.setErrorMsg("实例已取消");
+            } else {
+                log.error("工作流执行失败 defId={} instanceId={}：{}",
+                        definition.getDefId(), instance.getInstanceId(), e.getMessage());
+                instance.setStatus(WfInstance.STATUS_FAILED);
+                instance.setErrorMsg(truncate(e.getMessage()));
+            }
         } finally {
-            instance.setEndTime(LocalDateTime.now());
+            if (!waiting) {
+                schedulerRegistry.unregister(instance.getInstanceId());
+                if (eventBus != null) {
+                    WorkflowEvent endEvent = WorkflowEvent.of(WorkflowEvent.TYPE_INSTANCE_END, instance.getInstanceId());
+                    endEvent.setFinalStatus(instance.getStatus());
+                    eventBus.publish(endEvent);
+                    eventBus.complete(instance.getInstanceId());
+                }
+                instance.setEndTime(LocalDateTime.now());
+            }
             instance.setCostMs(costOf(flowStart));
             instance.setTokenTotal(context.getTokenTotal());
             instance.setVariables(writeJson(context.getVariables()));
-            if (StrUtil.isNotBlank(username)) {
-                instance.setUpdateBy(username);
+            if (StrUtil.isNotBlank(instance.getCreateBy())) {
+                instance.setUpdateBy(instance.getCreateBy());
             }
             try {
                 instanceMapper.updateById(instance);
@@ -253,6 +308,111 @@ public class WorkflowEngine {
             }
         }
         return instance;
+    }
+
+    /** 执行准备结果（runDetached 拆分同步/异步段） */
+    private static final class PreparedRun {
+        final WfInstance instance;
+        final WorkflowContext context;
+        final GraphDef graph;
+        final long flowStart;
+
+        PreparedRun(WfInstance instance, WorkflowContext context, GraphDef graph, long flowStart) {
+            this.instance = instance;
+            this.context = context;
+            this.graph = graph;
+            this.flowStart = flowStart;
+        }
+    }
+
+    // ============================ 人工介入恢复（4.6） ============================
+
+    /**
+     * 恢复等待人工回复的实例：把回复写入上下文并继续调度至结束
+     *
+     * <p>由 WfQuestionService.answer() 调用。继续执行在调用线程同步完成
+     * （与 run() 同语义：失败也消化为实例状态，不抛出）。</p>
+     *
+     * @param instanceId 实例ID
+     * @param nodeId     暂停的 question 节点ID
+     * @param answer     人工回复内容
+     * @return 继续执行后的实例（SUCCESS/FAILED），实例不存在或未在等待返回 null
+     */
+    public WfInstance resumeInstance(Long instanceId, String nodeId, Object answer) {
+        GraphScheduler scheduler = schedulerRegistry.get(instanceId);
+        if (scheduler == null) {
+            return null;
+        }
+        WorkflowContext context = scheduler.resume(nodeId, answer);
+        if (context == null) {
+            return null;
+        }
+        WfInstance instance = instanceMapper.selectById(instanceId);
+        if (instance == null) {
+            return null;
+        }
+        long resumeStart = System.currentTimeMillis();
+        instance.setStatus(WfInstance.STATUS_RUNNING);
+        try {
+            instanceMapper.updateById(instance);
+            scheduler.run(context);
+            if (scheduler.isSuspended()) {
+                // 恢复后又遇到新的 question 节点：继续等待
+                instance.setStatus(WfInstance.STATUS_WAITING);
+            } else {
+                instance.setStatus(WfInstance.STATUS_SUCCESS);
+                String finalOutput = context.getFinalOutput();
+                if (StrUtil.isBlank(finalOutput)) {
+                    finalOutput = writeValue(context.getLastOutput());
+                }
+                instance.setOutputData(buildOutputData(finalOutput));
+            }
+        } catch (Exception e) {
+            if (scheduler.isCancelled()) {
+                instance.setStatus(WfInstance.STATUS_STOPPED);
+                instance.setErrorMsg("实例已取消");
+            } else {
+                log.error("人工回复后继续执行失败 instanceId={}：{}", instanceId, e.getMessage());
+                instance.setStatus(WfInstance.STATUS_FAILED);
+                instance.setErrorMsg(truncate(e.getMessage()));
+            }
+        } finally {
+            if (!scheduler.isSuspended()) {
+                schedulerRegistry.unregister(instanceId);
+                if (eventBus != null) {
+                    WorkflowEvent endEvent = WorkflowEvent.of(WorkflowEvent.TYPE_INSTANCE_END, instanceId);
+                    endEvent.setFinalStatus(instance.getStatus());
+                    eventBus.publish(endEvent);
+                    eventBus.complete(instanceId);
+                }
+                instance.setEndTime(LocalDateTime.now());
+            }
+            instance.setCostMs((instance.getCostMs() == null ? 0 : instance.getCostMs())
+                    + (int) (System.currentTimeMillis() - resumeStart));
+            instance.setTokenTotal(context.getTokenTotal());
+            instance.setVariables(writeJson(context.getVariables()));
+            try {
+                instanceMapper.updateById(instance);
+            } catch (Exception e) {
+                log.error("回写恢复实例失败 instanceId={}：{}", instanceId, e.getMessage());
+            }
+        }
+        return instance;
+    }
+
+    // ============================ 节点记录 Sink ============================
+
+    /** wf_node_run 落库适配 */
+    private class NodeRunSinkImpl implements GraphScheduler.NodeRunSink {
+        @Override
+        public void insert(WfNodeRun run) {
+            nodeRunMapper.insert(run);
+        }
+
+        @Override
+        public void update(WfNodeRun run) {
+            nodeRunMapper.updateById(run);
+        }
     }
 
     // ============================ 校验与解析 ============================
@@ -294,10 +454,19 @@ public class WorkflowEngine {
             if (nodeType == NodeType.END) {
                 hasEnd = true;
             }
-            if (nodeType == NodeType.LLM || nodeType == NodeType.AGENT) {
+            if (nodeType == NodeType.LLM) {
                 Object userPrompt = node.getData() == null ? null : node.getData().get("userPrompt");
                 if (userPrompt == null || StrUtil.isBlank(String.valueOf(userPrompt))) {
                     throw new BusinessException("节点[" + node.getName() + "]未配置 userPrompt（用户提示词），无法执行");
+                }
+            }
+            if (nodeType == NodeType.AGENT) {
+                // 4.8：智能体节点输入为 input（老画布兼容 userPrompt），二者有一即可
+                Map<String, Object> data = node.getData() == null ? Map.of() : node.getData();
+                boolean hasInput = StrUtil.isNotBlank(String.valueOf(data.getOrDefault("input", "")))
+                        || StrUtil.isNotBlank(String.valueOf(data.getOrDefault("userPrompt", "")));
+                if (!hasInput) {
+                    throw new BusinessException("节点[" + node.getName() + "]未配置 input（输入内容），无法执行");
                 }
             }
         }
@@ -307,97 +476,6 @@ public class WorkflowEngine {
         if (!hasEnd) {
             throw new BusinessException("流程缺少【结束】节点");
         }
-    }
-
-    /** 找到开始节点ID */
-    private String findStartId(Map<String, GraphNode> nodeMap) {
-        for (Map.Entry<String, GraphNode> entry : nodeMap.entrySet()) {
-            if (NodeType.of(entry.getValue().getType()) == NodeType.START) {
-                return entry.getKey();
-            }
-        }
-        return null;
-    }
-
-    /** 取第一条出边的目标节点 */
-    private String firstTarget(Map<String, List<GraphEdge>> outEdges, String nodeId) {
-        List<GraphEdge> edges = outEdges.get(nodeId);
-        if (edges == null || edges.isEmpty()) {
-            return null;
-        }
-        return edges.get(0).getTarget();
-    }
-
-    /**
-     * 条件节点的兜底走向：优先用节点里配的 branch.target，没配就看画布上该分支拖出的连线。
-     *
-     * <p>设计器里从一个分支端点拖线出去时，会把 target 写回 node.data，理论上两者一致；
-     * 这里再兜一层是为了兼容「只拉了线、target 是空的老数据」。</p>
-     */
-    private String conditionTarget(GraphNode node, Map<String, List<GraphEdge>> outEdges, String nodeId) {
-        List<GraphEdge> edges = outEdges.get(nodeId);
-        if (edges == null || edges.isEmpty()) {
-            return null;
-        }
-        Map<String, Object> data = node.getData() == null ? Map.of() : node.getData();
-        // 1) 分支表里显式配了 target 的
-        Object raw = data.get("branches");
-        if (raw instanceof List<?> list) {
-            for (Object item : list) {
-                if (item instanceof Map<?, ?> map) {
-                    String target = StrUtil.trimToNull(String.valueOf(map.get("target")));
-                    if (target != null) {
-                        String hit = targetOfHandle(edges, target);
-                        if (hit != null) {
-                            return hit;
-                        }
-                    }
-                }
-            }
-        }
-        // 2) 按 branch_0 → branch_1 顺序找第一条画出来的连线，最后再考虑默认分支
-        for (int i = 0; i < 20; i++) {
-            String hit = edgeOfSourceHandle(edges, "branch_" + i);
-            if (hit != null) {
-                return hit;
-            }
-        }
-        return edgeOfSourceHandle(edges, "branch_default");
-    }
-
-    /** 在出边里找指向某节点的连线（确认该 target 确实画了线，避免指向已删节点） */
-    private String targetOfHandle(List<GraphEdge> edges, String targetId) {
-        for (GraphEdge edge : edges) {
-            if (edge != null && targetId.equals(edge.getTarget())) {
-                return targetId;
-            }
-        }
-        return null;
-    }
-
-    /** 取指定出口端点的连线目标 */
-    private String edgeOfSourceHandle(List<GraphEdge> edges, String sourceHandle) {
-        for (GraphEdge edge : edges) {
-            if (edge != null && sourceHandle.equals(edge.getSourceHandle())) {
-                return StrUtil.trimToNull(edge.getTarget());
-            }
-        }
-        return null;
-    }
-
-    /** 构造节点运行记录（RUNNING） */
-    private WfNodeRun newRun(WfInstance instance, GraphNode node, NodeType nodeType, int seqNo) {
-        WfNodeRun nodeRun = new WfNodeRun();
-        nodeRun.setInstanceId(instance.getInstanceId());
-        nodeRun.setNodeId(node.getId());
-        nodeRun.setNodeName(node.getName());
-        nodeRun.setNodeType(nodeType.getCode());
-        nodeRun.setStatus(WfNodeRun.STATUS_RUNNING);
-        nodeRun.setSeqNo(seqNo);
-        nodeRun.setTokens(0);
-        nodeRun.setCostMs(0);
-        nodeRun.setStartTime(LocalDateTime.now());
-        return nodeRun;
     }
 
     // ============================ 工具方法 ============================

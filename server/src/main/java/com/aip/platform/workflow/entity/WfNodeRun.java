@@ -25,6 +25,8 @@ public class WfNodeRun implements Serializable {
     public static final String STATUS_SUCCESS = "SUCCESS";
     public static final String STATUS_FAILED = "FAILED";
     public static final String STATUS_SKIPPED = "SKIPPED";
+    /** 人工介入暂停（question 节点等待回复中；恢复后二次执行记 SUCCESS） */
+    public static final String STATUS_WAITING = "WAITING";
 
     @TableId(value = "run_id", type = IdType.AUTO)
     private Long runId;
@@ -59,6 +61,15 @@ public class WfNodeRun implements Serializable {
     private Integer tokens;
 
     private Integer costMs;
+
+    /** 循环节点当前迭代号（从 0 开始），非循环节点为 null */
+    private Integer iteration;
+
+    /** 节点重试次数（含超时后重试），默认 0 */
+    private Integer retryCount;
+
+    /** 节点错误处理策略：fail/skip/fallbackValue */
+    private String errorPolicy;
 
     /** 执行顺序 */
     private Integer seqNo;

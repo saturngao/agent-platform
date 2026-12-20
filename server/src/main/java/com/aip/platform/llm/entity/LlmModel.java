@@ -58,6 +58,12 @@ public class LlmModel extends BaseEntity {
 
     private Integer supportJson;
 
+    /** 是否支持工具调用（function calling） 1是 0否 */
+    private Integer supportTool;
+
+    /** 是否支持图片输入（多模态） 1是 0否 */
+    private Integer supportVision;
+
     private Integer isDefault;
 
     private Integer status;

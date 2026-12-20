@@ -37,10 +37,15 @@ export const constantRoutes = [
       {
         path: ':defId?',
         name: 'WorkflowDesigner',
-        component: () => import('@/views/workflow/designer/index.vue'),
+        component: () => import('@/views/workflow/designer-v2/index.vue'),
         meta: { title: '流程设计器', activeMenu: '/workflow/list', noCache: true }
       }
     ]
+  },
+  {
+    // 旧 v2 地址兼容重定向（11.15 路由切换后保留书签可用）
+    path: '/workflow/designer-v2/:defId?',
+    redirect: to => `/workflow/designer${to.params.defId ? '/' + to.params.defId : ''}`
   },
   {
     path: '/agent/chat',
@@ -65,6 +70,19 @@ export const constantRoutes = [
         name: 'JiraIssueDetail',
         component: () => import('@/views/jira/issue/detail/index.vue'),
         meta: { title: 'Issue 详情', activeMenu: '/jira/issue', noCache: true }
+      }
+    ]
+  },
+  {
+    path: '/store/detail',
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: ':bizType/:bizId',
+        name: 'StoreDetail',
+        component: () => import('@/views/store/detail.vue'),
+        meta: { title: '应用详情', activeMenu: '/store/apps', noCache: true }
       }
     ]
   }

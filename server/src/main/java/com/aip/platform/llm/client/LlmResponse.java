@@ -38,11 +38,22 @@ public class LlmResponse implements Serializable {
 
     private String modelName;
 
+    /** 结束原因（stop / tool_calls / length 等，5.2） */
+    private String finishReason;
+
+    /** 模型请求的工具调用（function calling，非空时视为工具阶段而非最终答案） */
+    private java.util.List<LlmToolCall> toolCalls;
+
     public static LlmResponse fail(String errorMsg) {
         return LlmResponse.builder().success(false).errorMsg(errorMsg).content("").build();
     }
 
     public static LlmResponse ok(String content) {
         return LlmResponse.builder().success(true).content(content).build();
+    }
+
+    /** 是否为工具调用响应（有 tool_calls 时 Agent 循环先执行工具再回灌） */
+    public boolean hasToolCalls() {
+        return toolCalls != null && !toolCalls.isEmpty();
     }
 }

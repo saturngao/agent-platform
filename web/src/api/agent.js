@@ -85,8 +85,9 @@ export function sendMessageStream(data, onChunk, onDone, onError) {
  * 健壮性要点：
  * 1. 带超时兜底 —— 服务端异常时 SSE 连接可能既不返回数据也不关闭，
  *    没有超时的话页面会永远卡在"正在思考"。
- * 2. 识别服务端发来的 [ERROR] 标记，转成 onError 回调，
- *    这样后端把失败原因（如未配置 API Key）写在流里也能被前端感知。
+ * 2. 事件协议解析（7.7）：每条 data 是一个 JSON 事件
+ *    {type:'tool_start'|'tool_end'|'text_delta'|'error'|'done', ...}；
+ *    兼容旧协议（纯文本片段 + [DONE]/[ERROR] 前缀）。
  * 3. settled 保证 onDone / onError 只触发一次。
  */
 export function fetchStream(data, onChunk, onDone, onError, timeoutMs = 120000) {
@@ -104,6 +105,14 @@ export function fetchStream(data, onChunk, onDone, onError, timeoutMs = 120000) 
     controller.abort()
     settle(onError, new Error('模型响应超时（' + Math.round(timeoutMs / 1000) + 's），请检查模型配置或稍后重试'))
   }, timeoutMs)
+
+  // 超时只约束"第一条事件"：一旦有输出就重置（长对话/工具阶段可能整体超 120s）
+  let gotFirstEvent = false
+  const bumpTimeout = () => {
+    if (gotFirstEvent) return
+    gotFirstEvent = true
+    clearTimeout(timer)
+  }
 
   fetch('/api/agent/message/sendStream', {
     method: 'POST',
@@ -131,19 +140,36 @@ export function fetchStream(data, onChunk, onDone, onError, timeoutMs = 120000) 
           for (const line of lines) {
             if (!line.startsWith('data:')) continue
             const payload = line.slice(5).trim()
-            // 收到结束标记就立即收尾：SSE 连接可能是 keep-alive 不会马上关闭，
-            // 若一直等 reader done，页面会永远停在"正在思考"（内容其实已经出完了）
+            if (!payload) continue
+            bumpTimeout()
+            // 新协议：JSON 事件
+            if (payload.startsWith('{')) {
+              let event = null
+              try { event = JSON.parse(payload) } catch (e) { /* 回退文本 */ }
+              if (event && event.type) {
+                if (event.type === 'text_delta' && onChunk) {
+                  onChunk(event.text || '')
+                } else if (event.type === 'done') {
+                  settle(onDone, event)
+                  try { controller.abort() } catch (e) { /* ignore */ }
+                  return
+                } else if (event.type === 'error') {
+                  settle(onError, new Error(event.message || '流式调用失败'))
+                  try { controller.abort() } catch (e) { /* ignore */ }
+                  return
+                } else {
+                  // tool_start / tool_end：作为状态片段传给调用方（页面自行决定展示）
+                  if (onChunk) onChunk(null, event)
+                }
+                continue
+              }
+            }
+            // 旧协议兜底
             if (payload === '[DONE]') {
               settle(onDone)
-              try {
-                controller.abort()
-              } catch (e) {
-                /* ignore */
-              }
+              try { controller.abort() } catch (e) { /* ignore */ }
               return
             }
-            if (!payload) continue
-            // 服务端把错误写进流里：以 [ERROR] 开头
             if (payload.startsWith('[ERROR]')) {
               settle(onError, new Error(payload.slice(7).trim() || '流式调用失败'))
               try { controller.abort() } catch (e) { /* ignore */ }
@@ -157,7 +183,7 @@ export function fetchStream(data, onChunk, onDone, onError, timeoutMs = 120000) 
       read()
     })
     .catch((e) => {
-      if (e && e.name === 'AbortError') return // 已由超时逻辑处理
+      if (e && e.name === 'AbortError') return // 已由超时/收尾逻辑处理
       settle(onError, e)
     })
 }

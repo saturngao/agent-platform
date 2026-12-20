@@ -36,8 +36,11 @@ class JiraWorkflowTriggerTest extends JiraWorkflowH2Base {
         graph.setEdges(List.of(edge));
         try {
             String graphJson = objectMapper.writeValueAsString(graph);
-            exec("INSERT INTO wf_definition (def_id, def_code, def_name, graph_json, status, published)"
-                    + " VALUES (500, 'JIRA_FLOW', 'JIRA 转迁流程', '" + graphJson.replace("'", "''") + "', 1, 1)");
+            exec("INSERT INTO wf_definition (def_id, def_code, def_name, graph_json, status, published, published_version, version)"
+                    + " VALUES (500, 'JIRA_FLOW', 'JIRA 转迁流程', '" + graphJson.replace("'", "''") + "', 1, 1, 1, 1)");
+            // 基线快照（versioning spec：已发布对象须有 v1 快照，转迁触发走快照）
+            exec("INSERT INTO wf_definition_version (def_id, version, graph_json, skill_ids_json, change_log, publish_by)"
+                    + " VALUES (500, 1, '" + graphJson.replace("'", "''") + "', '[]', '基线快照', 'admin')");
         } catch (Exception e) {
             throw new RuntimeException(e);
         }

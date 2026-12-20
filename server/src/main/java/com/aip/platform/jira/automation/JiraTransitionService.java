@@ -78,6 +78,8 @@ public class JiraTransitionService {
     private final WfDefinitionMapper wfDefinitionMapper;
     private final WorkflowEngine workflowEngine;
     private final WfInstanceMapper wfInstanceMapper;
+    /** 快照解析器：转迁触发的工作流走已发布快照（versioning spec 3.5） */
+    private final com.aip.platform.workflow.snapshot.SnapshotResolver snapshotResolver;
 
     private final ObjectMapper objectMapper = new ObjectMapper();
 
@@ -208,9 +210,14 @@ public class JiraTransitionService {
         if (rule == null || rule.getWorkflowDefId() == null) {
             return;
         }
-        WfDefinition definition = wfDefinitionMapper.selectById(rule.getWorkflowDefId());
-        if (definition == null) {
-            log.warn("[JIRA] 转迁触发的工作流定义不存在 defId={} issueId={}", rule.getWorkflowDefId(), issue.getIssueId());
+        // 3.5（versioning）：JIRA 触发也走已发布快照，草稿修改不影响自动化行为
+        WfDefinition definition;
+        try {
+            definition = snapshotResolver.resolveWorkflow(rule.getWorkflowDefId(), false);
+        } catch (Exception e) {
+            log.warn("[JIRA] 解析工作流快照失败 defId={} issueId={}：{}", rule.getWorkflowDefId(),
+                    issue.getIssueId(), e.getMessage());
+            notifyWorkflowFailure(issue, wfDefinitionMapper.selectById(rule.getWorkflowDefId()), null);
             return;
         }
         Map<String, Object> params = new LinkedHashMap<>();
@@ -229,7 +236,7 @@ public class JiraTransitionService {
                 } else {
                     log.error("[JIRA] 转迁触发工作流异常 issueId={} defId={}：{}", issue.getIssueId(),
                             definition.getDefId(), err == null ? null : err.getMessage());
-                    notifyWorkflowFailure(issue, definition, null);
+                    notifyWorkflowFailure(issue, definition, instance);
                 }
             });
         } catch (Exception e) {

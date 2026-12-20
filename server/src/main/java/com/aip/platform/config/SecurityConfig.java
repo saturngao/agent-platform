@@ -1,6 +1,7 @@
 package com.aip.platform.config;
 
 import com.aip.platform.common.R;
+import com.aip.platform.publish.security.ApiAuthFilter;
 import com.aip.platform.security.JwtAuthenticationFilter;
 import com.aip.platform.security.JwtTokenProvider;
 import com.aip.platform.security.UserDetailsServiceImpl;
@@ -43,11 +44,13 @@ public class SecurityConfig {
             "/api/auth/captcha",
             "/api/health",
             "/api/ping",
+            "/api/open/**",
             "/", "/index.html", "/favicon.ico",
             "/assets/**", "/static/**", "/vite.svg"
     };
 
     private final JwtAuthenticationFilter jwtAuthenticationFilter;
+    private final ApiAuthFilter apiAuthFilter;
     private final JwtTokenProvider jwtTokenProvider;
     private final UserDetailsServiceImpl userDetailsService;
     private final ObjectMapper objectMapper;
@@ -90,6 +93,8 @@ public class SecurityConfig {
                                 writeJson(response, HttpServletResponse.SC_FORBIDDEN, "没有权限访问该资源"))
                 )
                 .logout(logout -> logout.disable())
+                // 开放接口 Bearer pat_xxx 认证（/api/open/**，在 JWT 过滤器之前）
+                .addFilterBefore(apiAuthFilter, UsernamePasswordAuthenticationFilter.class)
                 .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 
         return http.build();
