@@ -31,6 +31,7 @@
         <lombok.version>1.18.44</lombok.version>
         <swagger-parser.version>2.1.25</swagger-parser.version>
         <jna.version>5.17.0</jna.version>
+        <owasp-html-sanitizer.version>20240325.1</owasp-html-sanitizer.version>
     </properties>
 
     <dependencies>
@@ -146,6 +147,13 @@
             <groupId>net.java.dev.jna</groupId>
             <artifactId>jna-platform</artifactId>
             <version>${jna.version}</version>
+        </dependency>
+        <!-- ==================== 知识空间（Wiki）模块 ==================== -->
+        <!-- OWASP Java HTML Sanitizer：Wiki 富文本服务端白名单净化（写入时一次） -->
+        <dependency>
+            <groupId>com.googlecode.owasp-java-html-sanitizer</groupId>
+            <artifactId>owasp-java-html-sanitizer</artifactId>
+            <version>${owasp-html-sanitizer.version}</version>
         </dependency>
 
         <dependency>

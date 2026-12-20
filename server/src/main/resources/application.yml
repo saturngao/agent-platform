@@ -1,5 +1,9 @@
 server:
   port: 8088
+  # JWT token 内嵌全部按钮权限，超管 token 可达 4KB+；前端会同时以
+  # Authorization 头与 Cookie 携带 token（双份），默认 8KB 头限制会被击穿。
+  # 注意：Spring Boot 3.x 属性名为 max-http-request-header-size（旧名已废弃）
+  max-http-request-header-size: 32KB
   servlet:
     encoding:
       charset: UTF-8

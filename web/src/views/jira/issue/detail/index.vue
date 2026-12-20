@@ -218,6 +218,11 @@
             <el-descriptions-item label="经办人">{{ issue.assigneeName || '未指派' }}</el-descriptions-item>
             <el-descriptions-item label="报告人">{{ issue.reporterName || '-' }}</el-descriptions-item>
             <el-descriptions-item label="所属项目">{{ issue.projectName }}</el-descriptions-item>
+            <el-descriptions-item v-if="linkedWikiSpace" label="相关文档">
+              <el-link type="primary" @click="gotoWikiSpace">
+                {{ linkedWikiSpace.name }}（{{ linkedWikiSpace.spaceKey }}）
+              </el-link>
+            </el-descriptions-item>
             <el-descriptions-item label="Epic">{{ issue.epicName || '-' }}</el-descriptions-item>
             <el-descriptions-item label="组件">{{ issue.componentName || '-' }}</el-descriptions-item>
             <el-descriptions-item label="标签">{{ issue.labelNames || '-' }}</el-descriptions-item>
@@ -408,6 +413,7 @@ import {
   linkWorkTask, unlinkWorkTask
 } from '@/api/jira'
 import { listTasks } from '@/api/work'
+import { findSpaceByJiraProject, getSpaceByKey } from '@/api/wiki'
 import CustomFieldItems from '@/views/jira/issue/components/CustomFieldItems.vue'
 import TransitionDialog from '@/views/jira/issue/components/TransitionDialog.vue'
 import { useUserStore } from '@/stores/modules/user'
@@ -570,10 +576,40 @@ function loadIssue(issueId) {
       loadHistory(res.issueId)
       loadWorklogs(res.issueId)
       loadLinks(res.issueId)
+      loadLinkedWikiSpace(res.projectId)
     })
     .finally(() => {
       loading.value = false
     })
+}
+
+/* ------------------------- 相关文档（知识空间入口） ------------------------- */
+
+/** 仅当项目已关联空间且当前用户有该空间读权限时显示入口 */
+const linkedWikiSpace = ref(null)
+
+function loadLinkedWikiSpace(projectId) {
+  linkedWikiSpace.value = null
+  if (!projectId) return
+  findSpaceByJiraProject(projectId)
+    .then((space) => {
+      if (!space || !space.spaceKey) return
+      // PUBLIC 空间全员可读；PRIVATE 需成员/超管（getSpaceByKey 会做读权限校验，
+      // 无权限时返回业务错误 → 入口不显示）
+      return getSpaceByKey(space.spaceKey).then(() => space)
+    })
+    .then((space) => {
+      linkedWikiSpace.value = space || null
+    })
+    .catch(() => {
+      linkedWikiSpace.value = null // 未关联 / 无读权限 → 不显示入口
+    })
+}
+
+function gotoWikiSpace() {
+  if (linkedWikiSpace.value) {
+    router.push(`/wiki/page/${linkedWikiSpace.value.spaceKey}`)
+  }
 }
 
 /* ------------------------------ 工时（任务组 9） ------------------------------ */

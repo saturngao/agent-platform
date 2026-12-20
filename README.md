@@ -75,6 +75,16 @@
 - 一键邮件推送：主题、收件人、抄送（可从成员中选择或手输邮箱），发送后记录状态
 - 邮件参数可在【系统管理 → 参数配置】动态设置，无需重启
 
+### 10. 知识空间（Wiki）
+- 空间管理：独立知识空间（唯一 `space_key`），可见性 `PUBLIC`（全员可读）/ `PRIVATE`（仅成员），可选关联一个 JIRA 项目
+- 空间成员与角色：`ADMIN / MEMBER / GUEST`（访客只读），创建者自动成为空间管理员
+- 页面树：无限层级（父子自关联）、面包屑导航、同级拖拽排序、子树级联逻辑删除（防环校验）
+- 富文本编辑：wangEditor 5 在线编辑，服务端 **OWASP HTML Sanitizer 白名单净化**后落库（`content` 渲染列 + `content_text` 纯文本列双列存储，为下期智能体检索预留稳定输入）
+- 版本历史：每次保存生成全量版本快照（修改说明、编辑人、时间），支持查看任一历史版本；**乐观锁并发控制**防互相覆盖
+- 附件与内嵌图片：统一附件管道（60MB 单文件限制、uuid 存储名防目录穿越），内嵌图片走登录态接口加载（PRIVATE 空间不泄露）
+- 页面搜索：标题与纯文本关键词匹配，结果受空间可见性约束
+- JIRA 联动：Issue 详情页"相关文档"入口跳转关联知识空间（仅有该空间读权限的用户可见）
+
 ---
 
 ## 三、快速开始
@@ -85,6 +95,7 @@ mysql -u root -p < sql/schema.sql              # 建库建表 + 演示数据
 mysql -u root -p < sql/init-permissions.sql    # 按钮级权限与角色授权
 mysql -u root -p < sql/jira-module.sql         # JIRA 模块表 + 菜单/按钮权限（幂等，可重复执行）
 mysql -u root -p < sql/lowcode-upgrade.sql      # 低代码升级表（快照/工具/密钥/收藏/人工介入）+ 菜单权限（幂等）
+mysql -u root -p < sql/wiki-module.sql          # 知识空间（Wiki）模块表 + 菜单 900 段权限（幂等，可重复执行）
 ```
 > 默认连接 `root/root`（ops-agent 同款）。如需修改，编辑 `server/src/main/resources/application.yml`。
 > ⚠ `init-permissions.sql` 重跑会删除 `menu_id >= 1000` 的按钮授权（含 JIRA 与低代码升级的按钮与菜单），重跑后需再执行一次 `sql/jira-module.sql` 与 `sql/lowcode-upgrade.sql` 恢复。
@@ -138,7 +149,8 @@ agent-platform/
 │   ├── schema.sql              基础表 + 演示数据（任务/日志/示例工作流/示例智能体）
 │   ├── init-permissions.sql    58 个按钮权限 + 三套角色授权
 │   ├── jira-module.sql          JIRA 模块表与权限（幂等）
-│   └── lowcode-upgrade.sql      低代码升级表（快照/工具/密钥/收藏/人工介入）+ 菜单权限（幂等）
+│   ├── lowcode-upgrade.sql      低代码升级表（快照/工具/密钥/收藏/人工介入）+ 菜单权限（幂等）
+│   └── wiki-module.sql          知识空间（Wiki）模块表与权限（菜单 ID 900 段，幂等）
 ├── server/                     Spring Boot 后端
 │   └── src/main/java/com/aip/platform/
 │       ├── common/             统一响应 R / 分页 / 异常 / SecurityUtils
@@ -150,13 +162,15 @@ agent-platform/
 │       ├── agent/              智能体（chat / workflow 双模式）+ 会话 + 消息 + 运行时循环
 │       ├── tools/               工具中心：注册表 + 工作流/内置/HTTP/脚本四类 Provider
 │       ├── publish/            API 发布：密钥/调用日志 + 应用广场（上架/收藏/统计）
+│       ├── jira/               JIRA 项目管理：项目/Issue/看板/Sprint/工时/通知/自动化
+│       ├── wiki/               知识空间：空间/页面树/版本快照/附件 + HTML 净化（sanitize）
 │       └── work/               任务 / 日志 / AI总结 / 邮件服务
 └── web/                        Vue3 前端
     └── src/
-        ├── api/                接口层（auth / system / llm / workflow / agent / tools / publish / work）
+        ├── api/                接口层（auth / system / llm / workflow / agent / tools / publish / work / jira / wiki）
         ├── layout/             后台布局（侧边栏、顶栏、主区）
         ├── router/             静态路由 + 后端动态路由注入
-        └── views/              system / llm / workflow(含 designer-v2) / agent / tools / publish / work
+        └── views/              system / llm / workflow(含 designer-v2) / agent / tools / publish / work / jira / wiki
 ```
 
 ---
@@ -168,7 +182,7 @@ agent-platform/
 - 鉴权：请求头 `Authorization: Bearer <token>`
 - 写操作用 `@PreAuthorize("@permissionChecker.has('xxx')")`，超管自动放行
 
-主要前缀：`/api/auth/**`、`/api/system/**`、`/api/llm/**`、`/api/workflow/**`、`/api/agent/**`、`/api/tools/**`、`/api/store/**`、`/api/publish/**`、`/api/open/v1/**`（API 密钥认证）、`/api/work/**`
+主要前缀：`/api/auth/**`、`/api/system/**`、`/api/llm/**`、`/api/workflow/**`、`/api/agent/**`、`/api/tools/**`、`/api/store/**`、`/api/publish/**`、`/api/open/v1/**`（API 密钥认证）、`/api/work/**`、`/api/jira/**`、`/api/wiki/**`
 
 ---
 

@@ -74,6 +74,20 @@ export const constantRoutes = [
     ]
   },
   {
+    // 知识空间页面阅读/编辑（spaceKey + 可选 pageId，编辑态 ?mode=edit）
+    path: '/wiki/page',
+    component: Layout,
+    hidden: true,
+    children: [
+      {
+        path: ':spaceKey/:pageId?',
+        name: 'WikiPageView',
+        component: () => import('@/views/wiki/page/index.vue'),
+        meta: { title: '知识空间', activeMenu: '/wiki/space', noCache: true }
+      }
+    ]
+  },
+  {
     path: '/store/detail',
     component: Layout,
     hidden: true,
